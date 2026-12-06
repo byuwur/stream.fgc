@@ -48,6 +48,7 @@
         function choice() {
           const values = document.cookie.split("; ").filter((part) => part.startsWith(preference + "="));
           if (values.length !== 1) return "";
+          // Read the saved yes/no choice and ten-digit timestamp from the complete v1 cookie before checking its age.
           const match = /^byuwur_analytics=v1\.(yes|no)\.(\d{10})$/.exec(values[0]);
           const age = Date.now() / 1000 - Number(match?.[2]);
           return match && age >= 0 && age < lifetime && !(blockedChoice && match[1] === "yes") ? match[1] : "";
