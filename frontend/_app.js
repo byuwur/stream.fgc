@@ -545,6 +545,7 @@
    * @returns {number} Calculated numeric value.
    */
   function parseRuleValue(value) {
+    // Normalize labels such as FT-3 and FT3 to the same numeric first-to limit.
     const normalized = String(value ?? "")
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "")
