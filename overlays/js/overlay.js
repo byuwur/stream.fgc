@@ -148,6 +148,7 @@
    * @returns {string}
    */
   function templateFileName(format, size) {
+    // Drop the format suffix only at the end so stored tournament names map to the bundled bracket templates.
     let key = lower(format)
       .replace(/_elimination$/, "")
       .replace(/_system$/, "");
@@ -770,6 +771,7 @@
    * @returns {unknown}
    */
   function roundNumber(round) {
+    // A label can contain several numbers. Use the last digit run as the round number for bracket ordering.
     const values = text(round).match(/\d+/g);
     return values?.length ? integer(values[values.length - 1], 0) : 0;
   }
