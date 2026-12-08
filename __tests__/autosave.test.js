@@ -1,4 +1,11 @@
 "use strict";
+/*
+ * File: __tests__/autosave.test.js
+ * Desc: Checks autosave for stream.fgc.
+ * Deps: node:test, node:assert/strict, node:fs, node:vm, node:path, jQuery.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ */
+
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -18,16 +25,18 @@ function runtime(app) {
   class HTMLElement {}
   const background = new HTMLElement();
   background.style = {};
-  const document = {
-    addEventListener() {},
-    querySelectorAll() {
-      return [];
-    },
-    getElementById() {
-      return background;
-    }
-  };
+  const document = {};
   const window = {
+    jQuery(target) {
+      const nodes = target === "#spa-bg" ? [background] : typeof target === "string" ? [] : [target];
+      return {
+        0: nodes[0],
+        find(selector) { return window.jQuery(selector); },
+        each(callback) { nodes.forEach((node, i) => callback.call(node, i, node)); },
+        on() {},
+        off() {}
+      };
+    },
     go: { backend: { App: app } },
     location: { origin: "http://localhost", href: "http://localhost/frontend/" },
     localStorage: {
@@ -65,18 +74,13 @@ function runtime(app) {
 }
 
 /**
- * Provides the native form methods used by the real autosave implementation.
+ * Provides the form state used by the autosave implementation.
  * @returns {Object}
  */
 function form() {
   return {
     isConnected: true,
-    dataset: {},
-    addEventListener() {},
-    removeEventListener() {},
-    querySelectorAll() {
-      return [];
-    }
+    dataset: {}
   };
 }
 

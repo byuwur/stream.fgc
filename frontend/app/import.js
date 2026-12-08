@@ -13,6 +13,7 @@
  * @throws {Error}
  */
 (function (global) {
+  const $ = global.jQuery;
   const fgc = global.StreamFGC;
   if (!fgc) throw new Error("StreamFGC core must load before app/import.js");
   if (fgc.imports?.initialized) return;
@@ -47,7 +48,7 @@
    * @returns {Object}
    */
   function readImportIntegrationsForm(page) {
-    const form = page.querySelector("[data-import-integrations-form]");
+    const form = $(page).find("[data-import-integrations-form]")[0];
     if (!(form instanceof HTMLFormElement)) return { startgg: { api_key: "" } };
     return {
       startgg: {
@@ -63,7 +64,7 @@
    * @returns {void}
    */
   function fillImportIntegrationsForm(page, settings) {
-    const form = page.querySelector("[data-import-integrations-form]");
+    const form = $(page).find("[data-import-integrations-form]")[0];
     if (!(form instanceof HTMLFormElement)) return;
     const startGGInput = formControl(form, "startgg_api_key");
     if (startGGInput) startGGInput.value = settings?.startgg?.api_key || "";
@@ -141,7 +142,7 @@
    * @returns {string}
    */
   function readImportProvider(page) {
-    const form = page.querySelector("[data-import-form]");
+    const form = $(page).find("[data-import-form]")[0];
     if (!(form instanceof HTMLFormElement)) return "";
     return formControl(form, "provider")?.value.trim() || "";
   }
@@ -152,7 +153,7 @@
    * @returns {string}
    */
   function readImportURL(page) {
-    const form = page.querySelector("[data-import-form]");
+    const form = $(page).find("[data-import-form]")[0];
     if (!(form instanceof HTMLFormElement)) return "";
     return formControl(form, "url")?.value.trim() || "";
   }
@@ -164,7 +165,7 @@
    * @returns {void}
    */
   function setImportUndoReady(page, ready) {
-    const button = page.querySelector("[data-import-undo]");
+    const button = $(page).find("[data-import-undo]")[0];
     if (button instanceof HTMLButtonElement) button.disabled = !ready;
   }
 
@@ -177,7 +178,7 @@
    */
   function setImportReady(page, ready, url = "") {
     page.dataset.previewUrl = ready ? url : "";
-    const button = page.querySelector("[data-import-apply]");
+    const button = $(page).find("[data-import-apply]")[0];
     if (button instanceof HTMLButtonElement) button.disabled = !ready;
   }
 
@@ -188,7 +189,7 @@
    */
   function syncImportActionButtons(page) {
     const readyURL = page.dataset.previewUrl || "";
-    const importButton = page.querySelector("[data-import-apply]");
+    const importButton = $(page).find("[data-import-apply]")[0];
     if (importButton instanceof HTMLButtonElement) importButton.disabled = !readyURL;
     setImportUndoReady(page, importUndoStates.has(page));
   }
@@ -310,35 +311,38 @@
    * @returns {void}
    */
   function renderImportPreview(page, preview) {
-    const body = page.querySelector("[data-import-preview-body]");
-    if (!(body instanceof HTMLElement)) return;
+    const body = $(page).find("[data-import-preview-body]");
+    if (!body.length) return;
     const players = Array.isArray(preview?.players) ? preview.players : [];
     const matches = Array.isArray(preview?.matches) ? preview.matches : [];
     const warnings = Array.isArray(preview?.warnings) ? preview.warnings : [];
     const event = preview?.event || {};
-    body.innerHTML = /* HTML */ `
-      ${importSummaryTile(t("import.provider", "Provider"), importProviderName(preview))} ${importSummaryTile(t("import.event", "Event"), event.name || t("import.unknown_event", "Unknown event"))}
-      ${importSummaryTile(t("import.phase", "Phase"), event.phase || "")} ${importSummaryTile(t("import.game", "Game"), importGameHTML(event.game), { html: true })}
-      ${importSummaryTile(t("import.counts", "Counts"), `${players.length} ${t("players.title", "Players")} / ${matches.length} ${t("bracket.match", "Match")}`)}
-      ${warnings.length
-        ? /* HTML */ `
-            <div class="col-12">
-              <div class="border border-warning rounded p-3">
-                ${warnings
-                  .map(function (warning) {
-                    return /* HTML */ `<p class="m-0 small">${escapeHtml(warning)}</p>`;
-                  })
-                  .join("")}
+    body.prop(
+      "innerHTML",
+      /* HTML */ `
+        ${importSummaryTile(t("import.provider", "Provider"), importProviderName(preview))} ${importSummaryTile(t("import.event", "Event"), event.name || t("import.unknown_event", "Unknown event"))}
+        ${importSummaryTile(t("import.phase", "Phase"), event.phase || "")} ${importSummaryTile(t("import.game", "Game"), importGameHTML(event.game), { html: true })}
+        ${importSummaryTile(t("import.counts", "Counts"), `${players.length} ${t("players.title", "Players")} / ${matches.length} ${t("bracket.match", "Match")}`)}
+        ${warnings.length
+          ? /* HTML */ `
+              <div class="col-12">
+                <div class="border border-warning rounded p-3">
+                  ${warnings
+                    .map(function (warning) {
+                      return /* HTML */ `<p class="m-0 small">${escapeHtml(warning)}</p>`;
+                    })
+                    .join("")}
+                </div>
               </div>
-            </div>
-          `
-        : ""}
-      <div class="col-12">
-        <h3 class="fgc-title fs-6 lh-sm mb-2">${escapeHtml(t("import.players.title", "Players"))}</h3>
-        ${importPlayersTable(players)}
-      </div>
-    `;
-    applyLanguage(body);
+            `
+          : ""}
+        <div class="col-12">
+          <h3 class="fgc-title fs-6 lh-sm mb-2">${escapeHtml(t("import.players.title", "Players"))}</h3>
+          ${importPlayersTable(players)}
+        </div>
+      `
+    );
+    applyLanguage(body[0]);
   }
 
   // ===== TOURNAMENT IMPORT =====
@@ -456,35 +460,35 @@
   function bindImportPage(page) {
     if (page.dataset.bound === "true") return;
     page.dataset.bound = "true";
-    const integrationsForm = page.querySelector("[data-import-integrations-form]");
+    const integrationsForm = $(page).find("[data-import-integrations-form]")[0];
     if (integrationsForm instanceof HTMLFormElement) {
-      integrationsForm.addEventListener("submit", function (event) {
+      $(integrationsForm).on("submit", function (event) {
         event.preventDefault();
         void saveImportIntegrations(page);
       });
     }
-    const form = page.querySelector("[data-import-form]");
+    const form = $(page).find("[data-import-form]")[0];
     if (form instanceof HTMLFormElement) {
-      form.addEventListener("submit", function (event) {
+      $(form).on("submit", function (event) {
         event.preventDefault();
         void previewTournamentImport(page);
       });
-      form.addEventListener("input", function () {
+      $(form).on("input", function () {
         setImportReady(page, false);
       });
-      form.addEventListener("change", function () {
+      $(form).on("change", function () {
         setImportReady(page, false);
       });
     }
-    const importButton = page.querySelector("[data-import-apply]");
+    const importButton = $(page).find("[data-import-apply]")[0];
     if (importButton instanceof HTMLButtonElement) {
-      importButton.addEventListener("click", function () {
+      $(importButton).on("click", function () {
         void importTournamentLink(page);
       });
     }
-    const undoButton = page.querySelector("[data-import-undo]");
+    const undoButton = $(page).find("[data-import-undo]")[0];
     if (undoButton instanceof HTMLButtonElement) {
-      undoButton.addEventListener("click", function () {
+      $(undoButton).on("click", function () {
         void undoTournamentImport(page);
       });
     }

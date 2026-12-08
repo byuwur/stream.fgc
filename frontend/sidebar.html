@@ -1,3 +1,10 @@
+<!--
+  File: frontend/sidebar.html
+  Desc: Renders the navigation menu and its secondary controls.
+  Deps: StreamFGC frontend controller.
+  Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+-->
+
 <nav id="bywr-sidebar" class="bywr-sidebar accordion bywr-accordion bg-dark-transparent bg-blurred text-white">
   <div class="overlay"></div>
   <div class="bywr-sidebar-header">
@@ -31,6 +38,7 @@
     <button
       class="accordion-header accordion-button p-3 collapsed"
       data-bs-toggle="collapse"
+      data-by-submenu="flyout"
       data-bs-target="#lang-drop"
       aria-expanded="false"
       aria-controls="lang-drop"

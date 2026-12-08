@@ -17,6 +17,7 @@
  * @returns {void}
  */
 (function (global) {
+  const $ = global.jQuery;
   if (global.StreamFGC?.initialized) return;
   const fgc = (global.StreamFGC = global.StreamFGC || {});
 
@@ -177,7 +178,7 @@
    * @returns {HTMLElement|null|Document}
    */
   function pageRoot(element) {
-    return element.closest(".fgc-page") || document;
+    return $(element).closest(".fgc-page")[0] || document;
   }
 
   /**
@@ -188,7 +189,7 @@
   function bindKeyboardClick(element) {
     if (!(element instanceof HTMLElement) || element.dataset.keyboardClickBound === "true") return;
     element.dataset.keyboardClickBound = "true";
-    element.addEventListener("keydown", function (event) {
+    $(element).on("keydown", function (event) {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
       element.click();
@@ -204,15 +205,17 @@
     const scrollElement = document.scrollingElement || document.documentElement;
     const containers = [];
     ["[data-bracket-lane]", "[data-bracket-board]", "[data-player-list]", "[data-current-match-body]"].forEach(function (selector) {
-      root.querySelectorAll(selector).forEach(function (element, index) {
-        if (!(element instanceof HTMLElement)) return;
-        containers.push({
-          index,
-          left: element.scrollLeft,
-          selector,
-          top: element.scrollTop
+      $(root)
+        .find(selector)
+        .each(function (index, element) {
+          if (!(element instanceof HTMLElement)) return;
+          containers.push({
+            index,
+            left: element.scrollLeft,
+            selector,
+            top: element.scrollTop
+          });
         });
-      });
     });
 
     return {
@@ -244,7 +247,7 @@
       }
       if (typeof global.scrollTo === "function") global.scrollTo(snapshot.windowX, snapshot.windowY);
       snapshot.containers.forEach(function (entry) {
-        const element = snapshot.root.querySelectorAll(entry.selector)[entry.index];
+        const element = $(snapshot.root).find(entry.selector)[entry.index];
         if (!(element instanceof HTMLElement)) return;
         element.scrollLeft = entry.left;
         element.scrollTop = entry.top;
@@ -280,21 +283,10 @@
    * @returns {void}
    */
   function setStatusElement(status, key, fallback, tone) {
-    status.setAttribute("data-i18n", key);
-    status.setAttribute("role", "status");
-    status.setAttribute("aria-live", tone === "error" ? "assertive" : "polite");
-    status.dataset.tone = tone;
-    status.replaceChildren();
-
-    const icon = document.createElement("i");
-    icon.className = `${statusIconClass(key, tone)} flex-shrink-0`;
-    icon.setAttribute("aria-hidden", "true");
-
-    const text = document.createElement("span");
-    text.className = "fgc-status-text";
-    text.textContent = t(key, fallback);
-
-    status.append(icon, text);
+    $(status)
+      .attr({ "data-i18n": key, role: "status", "aria-live": tone === "error" ? "assertive" : "polite", "data-tone": tone })
+      .empty()
+      .append($("<i>", { class: `${statusIconClass(key, tone)} flex-shrink-0`, "aria-hidden": "true" }), $("<span>", { class: "fgc-status-text", text: t(key, fallback) }));
   }
 
   /**
@@ -303,12 +295,14 @@
    * @returns {void}
    */
   function refreshStatusIcons(root = document) {
-    root.querySelectorAll(".fgc-status[data-i18n]").forEach(function (status) {
-      if (!(status instanceof HTMLElement)) return;
-      const key = status.getAttribute("data-i18n") || "";
-      const fallback = status.textContent.trim() || key;
-      setStatusElement(status, key, fallback, status.dataset.tone || "neutral");
-    });
+    $(root)
+      .find(".fgc-status[data-i18n]")
+      .each(function (_, status) {
+        if (!(status instanceof HTMLElement)) return;
+        const key = $(status).attr("data-i18n") || "";
+        const fallback = $(status).text().trim() || key;
+        setStatusElement(status, key, fallback, status.dataset.tone || "neutral");
+      });
   }
 
   /**
@@ -318,12 +312,12 @@
    * @returns {HTMLElement|null}
    */
   function statusTarget(root, selector) {
-    const globalStatus = document.querySelector("[data-global-status]");
+    const globalStatus = $("[data-global-status]")[0];
     if (globalStatus instanceof HTMLElement) return globalStatus;
     const scope = root instanceof Element ? pageRoot(root) : document;
-    const scoped = scope.querySelector(selector);
+    const scoped = $(scope).find(selector)[0];
     if (scoped instanceof HTMLElement) return scoped;
-    const fallback = document.querySelector(selector);
+    const fallback = $(selector)[0];
     return fallback instanceof HTMLElement ? fallback : null;
   }
 
@@ -335,7 +329,7 @@
    * @returns {void}
    */
   function setGlobalStatus(key, fallback, tone = "neutral") {
-    const status = document.querySelector("[data-global-status]");
+    const status = $("[data-global-status]")[0];
     if (!(status instanceof HTMLElement)) return;
     setStatusElement(status, key, fallback, tone);
   }
@@ -435,13 +429,13 @@
       return;
     }
 
-    if (control instanceof HTMLButtonElement || control instanceof HTMLAnchorElement) control.setAttribute("aria-busy", "true");
+    if (control instanceof HTMLButtonElement || control instanceof HTMLAnchorElement) $(control).attr("aria-busy", "true");
     try {
       await app.ShowOverlaysFolder();
     } catch (error) {
       console.error("ShowOverlaysFolder failed", error);
     } finally {
-      if (control instanceof HTMLButtonElement || control instanceof HTMLAnchorElement) control.removeAttribute("aria-busy");
+      if (control instanceof HTMLButtonElement || control instanceof HTMLAnchorElement) $(control).removeAttr("aria-busy");
     }
   }
 
@@ -451,14 +445,16 @@
    * @returns {void}
    */
   function bindSidebarActions(root = document) {
-    root.querySelectorAll("[data-overlays-open]").forEach(function (control) {
-      if (!(control instanceof HTMLElement) || control.dataset.bound === "true") return;
-      control.dataset.bound = "true";
-      control.addEventListener("click", function (event) {
-        event.preventDefault();
-        void showOverlaysFolder(control);
+    $(root)
+      .find("[data-overlays-open]")
+      .each(function (_, control) {
+        if (!(control instanceof HTMLElement) || control.dataset.bound === "true") return;
+        control.dataset.bound = "true";
+        $(control).on("click", function (event) {
+          event.preventDefault();
+          void showOverlaysFolder(control);
+        });
       });
-    });
   }
 
   /**
@@ -466,7 +462,7 @@
    * @returns {void}
    */
   function refreshCurrentYear() {
-    global.jQuery?.("#current-year").text(new Date().getFullYear());
+    $("#current-year").text(new Date().getFullYear());
   }
 
   // ===== DOM AND FORM HELPERS =====
@@ -509,7 +505,7 @@
         String(candidate.value).toLowerCase() === selected.toLowerCase() ||
         String(candidate.dataset.key || "").toLowerCase() === selected.toLowerCase() ||
         normalizeCatalogText(candidate.value) === normalizeCatalogText(selected) ||
-        normalizeCatalogText(candidate.textContent) === normalizeCatalogText(selected)
+        normalizeCatalogText($(candidate).text()) === normalizeCatalogText(selected)
       );
     });
     select.value = option?.value || selected;
@@ -532,8 +528,8 @@
       } else {
         control.value = String(value);
       }
-      if (control instanceof HTMLSelectElement && control.classList.contains("select2-hidden-accessible")) {
-        global.jQuery?.(control)?.trigger("change.select2");
+      if (control instanceof HTMLSelectElement && $(control).hasClass("select2-hidden-accessible")) {
+        $(control).trigger("change.select2");
       }
     });
     applyGameBackground(form);
@@ -562,7 +558,7 @@
    */
   function eventRuleLimit(root = document) {
     const page = root instanceof Element ? pageRoot(root) : document;
-    return parseRuleValue(page?.dataset?.rule || currentState?.event?.rule || document.querySelector('[name="rule"]')?.value || 0);
+    return parseRuleValue(page?.dataset?.rule || currentState?.event?.rule || $('[name="rule"]')[0]?.value || 0);
   }
 
   /**
@@ -639,9 +635,11 @@
    * @returns {void}
    */
   function setControlsEnabled(root, selector, enabled) {
-    root.querySelectorAll(selector).forEach(function (control) {
-      control.disabled = !enabled;
-    });
+    $(root)
+      .find(selector)
+      .each(function (_, control) {
+        control.disabled = !enabled;
+      });
   }
 
   /**
@@ -677,9 +675,7 @@
       state.disposed = true;
       state.pending = false;
       if (state.timer) global.clearTimeout(state.timer);
-      form.removeEventListener("input", state.schedule);
-      form.removeEventListener("change", state.schedule);
-      global.jQuery?.(form).off(".streamFgcAutosave");
+      $(form).off(".streamFgcAutosave");
     }
     autosaveForms.delete(form);
     autosaveFormSet.delete(form);
@@ -804,9 +800,12 @@
    * @returns {boolean}
    */
   function pageHasDirtyForms(page) {
-    return Array.from(page.querySelectorAll("form")).some(function (form) {
-      return form instanceof HTMLFormElement && formIsDirty(form);
-    });
+    return $(page)
+      .find("form")
+      .get()
+      .some(function (form) {
+        return form instanceof HTMLFormElement && formIsDirty(form);
+      });
   }
 
   /**
@@ -815,7 +814,7 @@
    */
   function refreshAutosaveModeStatuses() {
     const enabled = isAutosaveEnabled();
-    const form = document.querySelector(EVENT_FORM);
+    const form = $(EVENT_FORM)[0];
     if (form instanceof HTMLFormElement && currentState?.event) {
       if (!enabled && formIsDirty(form)) {
         setStatus(form, "event.status.unsaved", "Unsaved event changes", "warning");
@@ -824,7 +823,7 @@
       }
     }
 
-    document.querySelectorAll(PLAYER_PAGE).forEach(function (page) {
+    $(PLAYER_PAGE).each(function (_, page) {
       if (!(page instanceof HTMLElement) || !currentState) return;
       if (!enabled && pageHasDirtyForms(page)) {
         setPlayerStatus(page, "players.status.unsaved", "Unsaved player changes", "warning");
@@ -856,11 +855,11 @@
   function applyAutosavePreference(scheduleDirty = false) {
     pruneAutosaveForms();
     const enabled = isAutosaveEnabled();
-    document.querySelectorAll("[data-autosave-toggle]").forEach(function (toggle) {
+    $("[data-autosave-toggle]").each(function (_, toggle) {
       if (toggle instanceof HTMLInputElement) toggle.checked = enabled;
     });
-    document.querySelectorAll(".fgc-page").forEach(function (page) {
-      page.setAttribute("data-autosave", enabled ? "on" : "off");
+    $(".fgc-page").each(function (_, page) {
+      $(page).attr("data-autosave", enabled ? "on" : "off");
     });
 
     if (!enabled) {
@@ -882,16 +881,18 @@
    * @returns {void}
    */
   function bindAutosaveToggles(root = document) {
-    root.querySelectorAll("[data-autosave-toggle]").forEach(function (toggle) {
-      if (!(toggle instanceof HTMLInputElement) || toggle.dataset.bound === "true") return;
-      toggle.dataset.bound = "true";
-      toggle.checked = isAutosaveEnabled();
-      toggle.addEventListener("change", function () {
-        setAutosaveEnabled(toggle.checked);
-        applyAutosavePreference(toggle.checked);
-        refreshAutosaveModeStatuses();
+    $(root)
+      .find("[data-autosave-toggle]")
+      .each(function (_, toggle) {
+        if (!(toggle instanceof HTMLInputElement) || toggle.dataset.bound === "true") return;
+        toggle.dataset.bound = "true";
+        toggle.checked = isAutosaveEnabled();
+        $(toggle).on("change", function () {
+          setAutosaveEnabled(toggle.checked);
+          applyAutosavePreference(toggle.checked);
+          refreshAutosaveModeStatuses();
+        });
       });
-    });
   }
 
   /**
@@ -901,7 +902,7 @@
   async function reloadDataFromDisk() {
     const scrollState = captureScrollState(document);
     const app = await waitForBackend();
-    const button = document.querySelector(GLOBAL_RELOAD);
+    const button = $(GLOBAL_RELOAD)[0];
     if (button instanceof HTMLButtonElement) button.disabled = true;
 
     if (!app || typeof app.LoadTournament !== "function") {
@@ -917,27 +918,29 @@
     try {
       currentState = await withTimeout(app.LoadTournament(), 5000, "Reload data timed out");
       const tasks = [];
-      const eventForms = Array.from(document.querySelectorAll(EVENT_FORM)).filter(function (form) {
-        return form instanceof HTMLFormElement;
-      });
+      const eventForms = $(EVENT_FORM)
+        .get()
+        .filter(function (form) {
+          return form instanceof HTMLFormElement;
+        });
 
       eventForms.forEach(function (form) {
         tasks.push(loadEvent(form));
       });
 
       if (eventForms.length === 0) {
-        document.querySelectorAll(CURRENT_MATCH).forEach(function (panel) {
+        $(CURRENT_MATCH).each(function (_, panel) {
           if (panel instanceof HTMLElement) tasks.push(loadCurrentMatch(panel));
         });
       }
 
-      document.querySelectorAll(PLAYER_PAGE).forEach(function (page) {
+      $(PLAYER_PAGE).each(function (_, page) {
         if (page instanceof HTMLElement && fgc.players?.load) tasks.push(fgc.players.load(page));
       });
 
-      document.querySelectorAll(`${BRACKET_PAGE}, ${BRACKET_OVERLAY}`).forEach(function (page) {
+      $(`${BRACKET_PAGE}, ${BRACKET_OVERLAY}`).each(function (_, page) {
         if (page instanceof HTMLElement && fgc.bracket?.load) {
-          tasks.push(fgc.bracket.load(page, page.matches(BRACKET_PAGE) ? fgc.bracket.managerView(page) : ""));
+          tasks.push(fgc.bracket.load(page, $(page).is(BRACKET_PAGE) ? fgc.bracket.managerView(page) : ""));
         }
       });
 
@@ -959,14 +962,16 @@
    * @returns {void}
    */
   function bindGlobalReload(root = document) {
-    root.querySelectorAll(GLOBAL_RELOAD).forEach(function (button) {
-      if (!(button instanceof HTMLButtonElement) || button.dataset.bound === "true") return;
-      button.dataset.bound = "true";
-      button.addEventListener("click", function (event) {
-        event.preventDefault();
-        void reloadDataFromDisk();
+    $(root)
+      .find(GLOBAL_RELOAD)
+      .each(function (_, button) {
+        if (!(button instanceof HTMLButtonElement) || button.dataset.bound === "true") return;
+        button.dataset.bound = "true";
+        $(button).on("click", function (event) {
+          event.preventDefault();
+          void reloadDataFromDisk();
+        });
       });
-    });
   }
 
   // ===== ASSET CATALOGS AND SELECT OPTIONS =====
@@ -1008,7 +1013,7 @@
    * @returns {string}
    */
   function currentLanguage() {
-    const lang = String(global.byCommon?.getLanguage?.() || global.bySPA?.APP_LANG || global.localStorage?.getItem("APP_LANG") || document.documentElement.getAttribute("lang") || "es")
+    const lang = String(global.byCommon?.getLanguage?.() || global.bySPA?.APP_LANG || global.localStorage?.getItem("APP_LANG") || document.documentElement.lang || "es")
       .slice(0, 2)
       .toLowerCase();
     return ["en", "es", "ja"].includes(lang) ? lang : "es";
@@ -1031,19 +1036,7 @@
    */
   async function loadJSON(path) {
     const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(String(path || "")) ? String(path) : appAssetURL(path);
-    const jquery = global.jQuery;
-    if (jquery && typeof jquery.ajax === "function") {
-      return jquery.ajax({
-        url,
-        type: "GET",
-        dataType: "json",
-        cache: true
-      });
-    }
-
-    const response = await fetch(url, { cache: "force-cache" });
-    if (!response.ok) throw new Error(`Could not load ${url}: ${response.status}`);
-    return response.json();
+    return $.ajax({ url, dataType: "json", cache: true });
   }
 
   /**
@@ -1143,7 +1136,7 @@
    * @returns {void}
    */
   function setSpaBackground(url) {
-    const background = document.getElementById("spa-bg");
+    const background = $("#spa-bg")[0];
     if (!(background instanceof HTMLElement)) return;
     const imageURL = String(url || SPA_BACKGROUND_FALLBACK);
     background.style.backgroundImage = `url("${imageURL.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}")`;
@@ -1392,7 +1385,7 @@
     const select = formControl(form, "game");
     if (!(select instanceof HTMLSelectElement)) return;
     destroySelect(select);
-    select.innerHTML = gameOptions(selectedGame);
+    $(select).html(gameOptions(selectedGame));
   }
 
   /**
@@ -1408,7 +1401,7 @@
     const select = formControl(form, name);
     if (!(select instanceof HTMLSelectElement)) return;
     destroySelect(select);
-    select.innerHTML = catalogOptions(rows, selectedValue, valueField);
+    $(select).html(catalogOptions(rows, selectedValue, valueField));
   }
 
   /**
@@ -1418,7 +1411,7 @@
    * @returns {void}
    */
   function renderImportProviderSelect(page, selectedProvider = "startgg") {
-    const form = page.querySelector("[data-import-form]");
+    const form = $(page).find("[data-import-form]")[0];
     if (!(form instanceof HTMLFormElement)) return;
     renderCatalogSelect(form, "provider", providers, selectedProvider, "key");
   }
@@ -1506,18 +1499,7 @@
     state.options = options;
     autosaveFormSet.add(form);
 
-    const schedule = function () {
-      scheduleAutosave(form, options);
-    };
-    state.schedule = schedule;
-
-    form.addEventListener("input", schedule);
-    form.addEventListener("change", schedule);
-
-    const jquery = global.jQuery;
-    if (jquery?.fn) {
-      jquery(form).on("change.streamFgcAutosave", "select", schedule);
-    }
+    $(form).on("input.streamFgcAutosave change.streamFgcAutosave", () => scheduleAutosave(form, options));
   }
 
   /**
@@ -1666,7 +1648,7 @@
    * @returns {void}
    */
   function refreshEventAssetPreview(form, kind, url) {
-    const image = form.querySelector(`[data-event-asset-preview="${kind}"]`);
+    const image = $(form).find(`[data-event-asset-preview="${kind}"]`)[0];
     if (!(image instanceof HTMLImageElement)) return;
     delete image.dataset.fallbackApplied;
     image.src = url || eventAssetURL(kind, true);
@@ -1740,40 +1722,42 @@
    * @returns {void}
    */
   function bindEventAssetDropzones(form) {
-    form.querySelectorAll("[data-event-asset-dropzone]").forEach(function (dropzoneElement) {
-      if (!(dropzoneElement instanceof HTMLElement) || dropzoneElement.dataset.bound === "true") return;
-      dropzoneElement.dataset.bound = "true";
-      bindKeyboardClick(dropzoneElement);
+    $(form)
+      .find("[data-event-asset-dropzone]")
+      .each(function (_, dropzoneElement) {
+        if (!(dropzoneElement instanceof HTMLElement) || dropzoneElement.dataset.bound === "true") return;
+        dropzoneElement.dataset.bound = "true";
+        bindKeyboardClick(dropzoneElement);
 
-      const kind = dropzoneElement.getAttribute("data-event-asset-dropzone") || "logo";
-      const image = form.querySelector(`[data-event-asset-preview="${kind}"]`);
-      setImageFallback(image);
+        const kind = $(dropzoneElement).attr("data-event-asset-dropzone") || "logo";
+        const image = $(form).find(`[data-event-asset-preview="${kind}"]`)[0];
+        setImageFallback(image);
 
-      if (typeof global.Dropzone === "undefined") {
-        dropzoneElement.dataset.disabled = "true";
-        return;
-      }
+        if (typeof global.Dropzone === "undefined") {
+          dropzoneElement.dataset.disabled = "true";
+          return;
+        }
 
-      global.Dropzone.autoDiscover = false;
-      const dropzone = new global.Dropzone(dropzoneElement, {
-        acceptedFiles: "image/png,image/jpeg,image/gif",
-        autoProcessQueue: false,
-        autoQueue: false,
-        clickable: true,
-        createImageThumbnails: false,
-        disablePreviews: true,
-        maxFiles: 1,
-        maxFilesize: TOURNAMENT_ASSET_MAX_MB,
-        previewsContainer: false,
-        url: "/players"
+        global.Dropzone.autoDiscover = false;
+        const dropzone = new global.Dropzone(dropzoneElement, {
+          acceptedFiles: "image/png,image/jpeg,image/gif",
+          autoProcessQueue: false,
+          autoQueue: false,
+          clickable: true,
+          createImageThumbnails: false,
+          disablePreviews: true,
+          maxFiles: 1,
+          maxFilesize: TOURNAMENT_ASSET_MAX_MB,
+          previewsContainer: false,
+          url: "/players"
+        });
+
+        dropzone.on("addedfile", function (file) {
+          dropzone.removeAllFiles(true);
+          if (!(file instanceof File)) return;
+          void uploadEventAsset(form, kind, file);
+        });
       });
-
-      dropzone.on("addedfile", function (file) {
-        dropzone.removeAllFiles(true);
-        if (!(file instanceof File)) return;
-        void uploadEventAsset(form, kind, file);
-      });
-    });
   }
 
   /**
@@ -1782,13 +1766,15 @@
    * @returns {void}
    */
   function bindEventAssetRemove(form) {
-    form.querySelectorAll("[data-event-asset-remove]").forEach(function (button) {
-      if (!(button instanceof HTMLButtonElement) || button.dataset.bound === "true") return;
-      button.dataset.bound = "true";
-      button.addEventListener("click", function () {
-        void removeEventAsset(form, button.getAttribute("data-event-asset-remove") || "logo");
+    $(form)
+      .find("[data-event-asset-remove]")
+      .each(function (_, button) {
+        if (!(button instanceof HTMLButtonElement) || button.dataset.bound === "true") return;
+        button.dataset.bound = "true";
+        $(button).on("click", function () {
+          void removeEventAsset(form, $(button).attr("data-event-asset-remove") || "logo");
+        });
       });
-    });
   }
 
   /**
@@ -1803,7 +1789,7 @@
     bindEventAssetDropzones(form);
     bindEventAssetRemove(form);
 
-    form.addEventListener("submit", function (event) {
+    $(form).on("submit", function (event) {
       event.preventDefault();
       void flushAutosave(form, options);
     });
@@ -1812,7 +1798,7 @@
 
     const gameSelect = formControl(form, "game");
     if (gameSelect instanceof HTMLSelectElement) {
-      gameSelect.addEventListener("change", function () {
+      $(gameSelect).on("change", function () {
         applyGameBackground(form);
       });
     }
@@ -1828,7 +1814,7 @@
    * @returns {HTMLElement|null}
    */
   function currentMatchPanel(form) {
-    const panel = pageRoot(form).querySelector(CURRENT_MATCH);
+    const panel = $(pageRoot(form)).find(CURRENT_MATCH)[0];
     return panel instanceof HTMLElement ? panel : null;
   }
 
@@ -1839,7 +1825,7 @@
    * @returns {unknown}
    */
   function readMatchScore(panel, playerNumber) {
-    const input = panel.querySelector(`[data-score-input="${playerNumber}"]`);
+    const input = $(panel).find(`[data-score-input="${playerNumber}"]`)[0];
     if (!(input instanceof HTMLInputElement)) return 0;
     return clampScore(input.value, eventRuleLimit(panel));
   }
@@ -1851,9 +1837,11 @@
    * @returns {void}
    */
   function setMatchControlsEnabled(panel, enabled) {
-    panel.querySelectorAll("[data-score-action], [data-score-input], [data-current-side-swap], [data-current-seed-swap]").forEach(function (control) {
-      control.disabled = !enabled;
-    });
+    $(panel)
+      .find("[data-score-action], [data-score-input], [data-current-side-swap], [data-current-seed-swap]")
+      .each(function (_, control) {
+        control.disabled = !enabled;
+      });
   }
 
   /**
@@ -1959,11 +1947,13 @@
    * @returns {void}
    */
   function setSeedSelection(root, selector, selectedSeed) {
-    root.querySelectorAll(selector).forEach(function (target) {
-      if (!(target instanceof HTMLElement)) return;
-      const seed = Number(target.dataset.seed || 0);
-      target.toggleAttribute("data-swap-selected", Boolean(selectedSeed && seed === selectedSeed));
-    });
+    $(root)
+      .find(selector)
+      .each(function (_, target) {
+        if (!(target instanceof HTMLElement)) return;
+        const seed = Number(target.dataset.seed || 0);
+        target.toggleAttribute("data-swap-selected", Boolean(selectedSeed && seed === selectedSeed));
+      });
   }
 
   /**
@@ -1972,7 +1962,7 @@
    * @returns {number} Calculated numeric value.
    */
   function currentSwapSeedFromTarget(target) {
-    const explicitHandle = target?.closest("[data-current-seed-swap]");
+    const explicitHandle = $(target).closest("[data-current-seed-swap]")[0];
     return explicitHandle instanceof HTMLElement ? Number(explicitHandle.dataset.currentSeedSwap || 0) : 0;
   }
 
@@ -1982,7 +1972,7 @@
    * @returns {number} Calculated numeric value.
    */
   function bracketSwapSeedFromTarget(target) {
-    const explicitHandle = target?.closest("[data-bracket-seed-swap]");
+    const explicitHandle = $(target).closest("[data-bracket-seed-swap]")[0];
     return explicitHandle instanceof HTMLElement ? Number(explicitHandle.dataset.bracketSeedSwap || 0) : 0;
   }
 
@@ -2096,54 +2086,51 @@
    * @returns {void}
    */
   function renderCurrentMatch(panel, match) {
-    const title = panel.querySelector("[data-current-match-title]");
-    const body = panel.querySelector("[data-current-match-body]");
-    if (!body) return;
+    const title = $(panel).find("[data-current-match-title]");
+    const body = $(panel).find("[data-current-match-body]");
+    if (!body.length) return;
 
     const matchID = match?.id || currentState?.current || "";
     const matchName = match?.name || t("match.title", "Current match");
     const complete = Boolean(match?.state?.winner);
     panel.dataset.matchId = matchID;
     panel.dataset.matchComplete = complete ? "true" : "false";
-    if (title) {
-      title.removeAttribute("data-i18n");
-      title.textContent = matchID ? `${matchName} (${matchID})` : matchName;
-    }
+    title.removeAttr("data-i18n").text(matchID ? `${matchName} (${matchID})` : matchName);
 
     const scoreLimit = eventRuleLimit(panel);
     const player1Score = clampScore(match?.state?.player1_score || 0, scoreLimit);
     const player2Score = clampScore(match?.state?.player2_score || 0, scoreLimit);
-    body.innerHTML = /* HTML */ `
-      ${matchPlayerCard(match, 1)}
-      <div class="col-12 col-lg-2 d-flex align-items-stretch">
-        <div class="w-100 border rounded d-flex flex-column gap-2 align-items-center justify-content-center text-center p-3" data-match-card>
-          <div class="d-flex gap-2 align-items-center justify-content-center">
-            <strong class="fgc-title fs-1 lh-1">${player1Score}</strong>
-            <span class="fw-bold small" style="color: var(--fgc-brand-soft);">${escapeHtml(t("match.vs", "VS"))}</span>
-            <strong class="fgc-title fs-1 lh-1">${player2Score}</strong>
+    body.prop(
+      "innerHTML",
+      /* HTML */ `
+        ${matchPlayerCard(match, 1)}
+        <div class="col-12 col-lg-2 d-flex align-items-stretch">
+          <div class="w-100 border rounded d-flex flex-column gap-2 align-items-center justify-content-center text-center p-3" data-match-card>
+            <div class="d-flex gap-2 align-items-center justify-content-center">
+              <strong class="fgc-title fs-1 lh-1">${player1Score}</strong>
+              <span class="fw-bold small" style="color: var(--fgc-brand-soft);">${escapeHtml(t("match.vs", "VS"))}</span>
+              <strong class="fgc-title fs-1 lh-1">${player2Score}</strong>
+            </div>
+
+            <button
+              class="btn btn-outline-light btn-sm d-inline-flex gap-2 align-items-center justify-content-center mt-3"
+              type="button"
+              data-current-side-swap
+              title="${escapeHtml(t("match.swap_sides", "Swap sides"))}"
+              aria-label="${escapeHtml(t("match.swap_sides", "Swap sides"))}">
+              <i class="fas fa-exchange-alt" aria-hidden="true"></i><span>${escapeHtml(t("match.swap_sides", "Swap sides"))}</span>
+            </button>
           </div>
-
-          <button
-            class="btn btn-outline-light btn-sm d-inline-flex gap-2 align-items-center justify-content-center mt-3"
-            type="button"
-            data-current-side-swap
-            title="${escapeHtml(t("match.swap_sides", "Swap sides"))}"
-            aria-label="${escapeHtml(t("match.swap_sides", "Swap sides"))}">
-            <i class="fas fa-exchange-alt" aria-hidden="true"></i><span>${escapeHtml(t("match.swap_sides", "Swap sides"))}</span>
-          </button>
         </div>
-      </div>
-      ${matchPlayerCard(match, 2)}
-    `;
+        ${matchPlayerCard(match, 2)}
+      `
+    );
 
-    body.querySelectorAll("[data-fallback-image]").forEach(function (image) {
+    body.find("[data-fallback-image]").each(function (_, image) {
       setImageFallback(image);
     });
-    body.querySelectorAll("[data-flag-image]").forEach(function (image) {
-      if (!(image instanceof HTMLImageElement)) return;
-      image.addEventListener("error", function () {
-        image.remove();
-      });
+    body.find("img[data-flag-image]").on("error", function () {
+      $(this).remove();
     });
   }
 
@@ -2155,24 +2142,28 @@
   async function loadCurrentMatch(panel) {
     const scrollState = captureScrollState(pageRoot(panel));
     const app = await waitForBackend();
-    const body = panel.querySelector("[data-current-match-body]");
+    const body = $(panel).find("[data-current-match-body]");
     if (!app) {
-      if (body)
-        body.innerHTML = /* HTML */ `
+      body.prop(
+        "innerHTML",
+        /* HTML */ `
           <div class="col-12">
             <div class="${EMPTY_STATE_CLASS}">${escapeHtml(t("event.status.backend_missing", "Open in Wails to edit tournament JSON."))}</div>
           </div>
-        `;
+        `
+      );
       restoreScrollState(scrollState);
       return;
     }
 
-    if (body)
-      body.innerHTML = /* HTML */ `
+    body.prop(
+      "innerHTML",
+      /* HTML */ `
         <div class="col-12">
           <div class="${EMPTY_STATE_CLASS}">${escapeHtml(t("match.loading", "Loading current match..."))}</div>
         </div>
-      `;
+      `
+    );
     try {
       if (!currentState) currentState = await app.LoadTournament();
       await ensureCharacterCatalog(app, currentState?.event?.game || "");
@@ -2181,12 +2172,14 @@
       renderCurrentMatch(panel, match);
     } catch (error) {
       console.error("ResolveMatch failed", error);
-      if (body)
-        body.innerHTML = /* HTML */ `
+      body.prop(
+        "innerHTML",
+        /* HTML */ `
           <div class="col-12">
             <div class="${EMPTY_STATE_CLASS}">${escapeHtml(t("match.load_failed", "Current match load failed"))}</div>
           </div>
-        `;
+        `
+      );
       setStatus(panel, "match.status.load_failed", "Current match load failed", "error");
     } finally {
       restoreScrollState(scrollState);
@@ -2327,26 +2320,26 @@
     if (panel.dataset.bound === bindingVersion) return;
     panel.dataset.bound = bindingVersion;
 
-    panel.addEventListener("click", function (event) {
+    $(panel).on("click", function (event) {
       const target = event.target instanceof Element ? event.target : null;
-      const sideSwap = target?.closest("[data-current-side-swap]");
+      const sideSwap = $(target).closest("[data-current-side-swap]")[0];
       if (sideSwap instanceof HTMLButtonElement) {
         event.preventDefault();
         void swapCurrentMatchSides(panel);
         return;
       }
 
-      const button = target?.closest("[data-score-action]");
+      const button = $(target).closest("[data-score-action]")[0];
       if (button instanceof HTMLButtonElement) {
         event.preventDefault();
         if (panel.dataset.matchComplete === "true") {
           setStatus(panel, "match.status.complete_locked", "Clear winner before editing scores", "warning");
           return;
         }
-        const playerNumber = button.getAttribute("data-score-player") || "";
-        const input = panel.querySelector(`[data-score-input="${playerNumber}"]`);
+        const playerNumber = $(button).attr("data-score-player") || "";
+        const input = $(panel).find(`[data-score-input="${playerNumber}"]`)[0];
         if (!(input instanceof HTMLInputElement)) return;
-        const delta = button.getAttribute("data-score-action") === "dec" ? -1 : 1;
+        const delta = $(button).attr("data-score-action") === "dec" ? -1 : 1;
         input.value = String(clampScore(readMatchScore(panel, playerNumber) + delta, eventRuleLimit(panel)));
         void saveCurrentMatchScore(panel);
         return;
@@ -2358,7 +2351,7 @@
       }
     });
 
-    panel.addEventListener("keydown", function (event) {
+    $(panel).on("keydown", function (event) {
       if (event.key !== "Enter" && event.key !== " ") return;
       const target = event.target instanceof Element ? event.target : null;
       const swapSeed = currentSwapSeedFromTarget(target);
@@ -2466,7 +2459,7 @@
    */
   function setImageFallback(image, fallback = FALLBACK_ASSET) {
     if (!(image instanceof HTMLImageElement)) return;
-    image.addEventListener("error", function () {
+    $(image).on("error", function () {
       if (image.dataset.fallbackApplied === "true") return;
       image.dataset.fallbackApplied = "true";
       image.src = fallback;
@@ -2480,7 +2473,7 @@
    * @returns {void}
    */
   function refreshPlayerPortrait(form, url) {
-    const image = form.querySelector("[data-player-portrait]");
+    const image = $(form).find("[data-player-portrait]")[0];
     if (!(image instanceof HTMLImageElement)) return;
     delete image.dataset.fallbackApplied;
     image.src = url;
@@ -2494,10 +2487,10 @@
   function fileAsDataURL(file) {
     return new Promise(function (resolve, reject) {
       const reader = new FileReader();
-      reader.addEventListener("load", function () {
+      $(reader).on("load", function () {
         resolve(String(reader.result || ""));
       });
-      reader.addEventListener("error", function () {
+      $(reader).on("error", function () {
         reject(reader.error || new Error("Could not read image file"));
       });
       reader.readAsDataURL(file);
@@ -2512,23 +2505,20 @@
    * @returns {unknown}
    */
   function countrySelectTemplate(data) {
-    const jquery = global.jQuery;
-    if (!jquery) return data.text || "";
-
     const code = String(data.id || data.text || "").toUpperCase();
-    if (!code) return jquery(/* HTML */ `<span></span>`).addClass("fgc-country-option d-inline-flex gap-2 align-items-center");
+    if (!code) return $(/* HTML */ `<span></span>`).addClass("fgc-country-option d-inline-flex gap-2 align-items-center");
 
     const name = data.element?.dataset?.countryName || countryName(code);
-    const option = jquery(/* HTML */ `<span></span>`).addClass("fgc-country-option d-inline-flex gap-2 align-items-center");
+    const option = $(/* HTML */ `<span></span>`).addClass("fgc-country-option d-inline-flex gap-2 align-items-center");
     if (isISO2Code(code)) {
-      jquery(`<img />`, {
+      $(`<img />`, {
         alt: "",
         class: "fgc-country-flag",
         loading: "lazy",
         src: countryFlagPath(code)
       }).appendTo(option);
     }
-    jquery(/* HTML */ `<span></span>`)
+    $(/* HTML */ `<span></span>`)
       .addClass("fgc-country-label")
       .text(name ? `${code} (${name})` : code)
       .appendTo(option);
@@ -2543,16 +2533,13 @@
    * @returns {unknown}
    */
   function mediaSelectTemplate(data, imageAttribute, imageClass) {
-    const jquery = global.jQuery;
-    if (!jquery) return data.text || "";
-
     const text = String(data.text || "");
-    if (!text) return jquery(/* HTML */ `<span></span>`).addClass("fgc-media-option d-inline-flex gap-2 align-items-center");
+    if (!text) return $(/* HTML */ `<span></span>`).addClass("fgc-media-option d-inline-flex gap-2 align-items-center");
 
     const element = data.element;
     const imagePath = element?.dataset?.[imageAttribute] || FALLBACK_ASSET;
-    const option = jquery(/* HTML */ `<span></span>`).addClass("fgc-media-option d-inline-flex gap-2 align-items-center");
-    jquery(`<img />`, {
+    const option = $(/* HTML */ `<span></span>`).addClass("fgc-media-option d-inline-flex gap-2 align-items-center");
+    $(`<img />`, {
       alt: "",
       class: `fgc-media-image ${imageClass}`,
       loading: "lazy",
@@ -2564,7 +2551,7 @@
         this.src = FALLBACK_ASSET;
       })
       .appendTo(option);
-    jquery(/* HTML */ `<span></span>`).text(text).appendTo(option);
+    $(/* HTML */ `<span></span>`).text(text).appendTo(option);
     return option;
   }
 
@@ -2710,33 +2697,35 @@
    * @returns {void}
    */
   function enhanceSelects(root) {
-    const jquery = global.jQuery;
-    if (!jquery?.fn?.select2) return;
-    root.querySelectorAll("select[data-enhance='select2']").forEach(function (select) {
-      if (!(select instanceof HTMLSelectElement) || select.classList.contains("select2-hidden-accessible")) return;
-      const template = select.getAttribute("data-select-template") || "";
-      const templateOptions = {};
-      if (template === "country") {
-        templateOptions.templateResult = countrySelectTemplate;
-        templateOptions.templateSelection = countrySelectTemplate;
-      }
-      if (template === "game") {
-        templateOptions.templateResult = gameSelectTemplate;
-        templateOptions.templateSelection = gameSelectTemplate;
-      }
-      if (template === "character") {
-        templateOptions.templateResult = characterSelectTemplate;
-        templateOptions.templateSelection = characterSelectTemplate;
-      }
+    if (!$.fn.select2) return;
+    $(root)
+      .find("select[data-enhance='select2']")
+      .not(".select2-hidden-accessible")
+      .each(function () {
+        const select = $(this);
+        const template = select.attr("data-select-template");
+        const templateOptions = {};
+        if (template === "country") {
+          templateOptions.templateResult = countrySelectTemplate;
+          templateOptions.templateSelection = countrySelectTemplate;
+        }
+        if (template === "game") {
+          templateOptions.templateResult = gameSelectTemplate;
+          templateOptions.templateSelection = gameSelectTemplate;
+        }
+        if (template === "character") {
+          templateOptions.templateResult = characterSelectTemplate;
+          templateOptions.templateSelection = characterSelectTemplate;
+        }
 
-      jquery(select).select2({
-        dropdownAutoWidth: true,
-        width: "100%",
-        ...templateOptions
+        select.select2({
+          dropdownAutoWidth: true,
+          width: "100%",
+          ...templateOptions
+        });
+        const label = select.attr("aria-label") || select.attr("title");
+        if (label) select.next(".select2").find(".select2-selection").attr({ "aria-label": label, title: label });
       });
-      const label = select.getAttribute("aria-label") || select.getAttribute("title") || "";
-      if (label) jquery(select).next(".select2").find(".select2-selection").attr({ "aria-label": label, title: label });
-    });
   }
 
   /**
@@ -2745,10 +2734,9 @@
    * @returns {void}
    */
   function destroySelect(select) {
-    const jquery = global.jQuery;
-    if (!jquery?.fn?.select2 || !select.classList.contains("select2-hidden-accessible")) return;
+    if (!$.fn.select2 || !$(select).hasClass("select2-hidden-accessible")) return;
     try {
-      jquery(select).select2("destroy");
+      $(select).select2("destroy");
     } catch (_) {
       // Select2 may already be detached during a route rerender.
     }
@@ -2760,11 +2748,10 @@
    * @returns {void}
    */
   function destroySelects(root) {
-    const jquery = global.jQuery;
-    if (!jquery?.fn?.select2) return;
-    root.querySelectorAll("select.select2-hidden-accessible").forEach(function (select) {
-      destroySelect(select);
-    });
+    if (!$.fn.select2) return;
+    $(root)
+      .find("select.select2-hidden-accessible")
+      .each((_, select) => destroySelect(select));
   }
 
   /**
@@ -2775,14 +2762,16 @@
   async function refreshCountrySelects(root = document) {
     countryNames = await loadCountryNames();
     if (!countryCodes.length) countryCodes = normalizeCountryCodes([], countryNames);
-    root.querySelectorAll("select[name='country']").forEach(function (select) {
-      if (!(select instanceof HTMLSelectElement)) return;
-      const selected = select.value;
-      const wasEnhanced = select.classList.contains("select2-hidden-accessible");
-      if (wasEnhanced) destroySelect(select);
-      select.innerHTML = countryOptions(selected);
-      select.value = selected;
-    });
+    $(root)
+      .find("select[name='country']")
+      .each(function (_, select) {
+        if (!(select instanceof HTMLSelectElement)) return;
+        const selected = select.value;
+        const wasEnhanced = $(select).hasClass("select2-hidden-accessible");
+        if (wasEnhanced) destroySelect(select);
+        $(select).html(countryOptions(selected));
+        select.value = selected;
+      });
     enhanceSelects(root);
   }
 
@@ -2790,15 +2779,10 @@
    * Returns root plus descendants matching a selector without firing SPA.js lifecycle events.
    * @param {Document|HTMLElement} root Container whose descendants belong to this operation.
    * @param {string} selector CSS selector identifying the target elements.
-   * @returns {Array<unknown>}
+   * @returns {jQuery}
    */
   function matchingElements(root, selector) {
-    const matches = [];
-    if (root instanceof Element && root.matches(selector)) matches.push(root);
-    root.querySelectorAll?.(selector).forEach(function (element) {
-      matches.push(element);
-    });
-    return matches;
+    return $(root).find(selector).addBack(selector);
   }
 
   /**
@@ -2807,39 +2791,44 @@
    * @returns {void}
    */
   function applyLanguage(root) {
-    matchingElements(root, "[data-i18n]").forEach(function (element) {
-      const key = element.getAttribute("data-i18n") || "";
-      element.textContent = t(key, element.textContent);
+    matchingElements(root, "[data-i18n]").each(function () {
+      const $element = $(this);
+      const key = $element.attr("data-i18n") || "";
+      $element.text(t(key, $element.text()));
     });
-    matchingElements(root, "[data-i18n-html]").forEach(function (element) {
-      const key = element.getAttribute("data-i18n-html") || "";
-      element.innerHTML = t(key, element.innerHTML);
+    matchingElements(root, "[data-i18n-html]").each(function () {
+      const $element = $(this);
+      const key = $element.attr("data-i18n-html") || "";
+      $element.prop("innerHTML", t(key, $element.html()));
     });
-    matchingElements(root, "[data-i18n-title]").forEach(function (element) {
-      const key = element.getAttribute("data-i18n-title") || "";
-      const value = t(key, element.getAttribute("title") || "");
-      element.setAttribute("title", value);
+    matchingElements(root, "[data-i18n-title]").each(function () {
+      const $element = $(this);
+      const key = $element.attr("data-i18n-title") || "";
+      const value = t(key, $element.attr("title") || "");
+      $element.attr("title", value);
     });
-    matchingElements(root, "[data-i18n-label]").forEach(function (element) {
-      const key = element.getAttribute("data-i18n-label") || "";
-      const value = t(key, element.getAttribute("aria-label") || element.getAttribute("title") || "");
-      element.setAttribute("aria-label", value);
+    matchingElements(root, "[data-i18n-label]").each(function () {
+      const $element = $(this);
+      const key = $element.attr("data-i18n-label") || "";
+      const value = t(key, $element.attr("aria-label") || $element.attr("title") || "");
+      $element.attr("aria-label", value);
     });
-    matchingElements(root, "[data-i18n-alt]").forEach(function (element) {
-      const key = element.getAttribute("data-i18n-alt") || "";
-      const value = t(key, element.getAttribute("alt") || "");
-      element.setAttribute("alt", value);
+    matchingElements(root, "[data-i18n-alt]").each(function () {
+      const $element = $(this);
+      const key = $element.attr("data-i18n-alt") || "";
+      const value = t(key, $element.attr("alt") || "");
+      $element.attr("alt", value);
     });
-    matchingElements(root, "[data-i18n-route]").forEach(function (element) {
-      const key = element.getAttribute("data-i18n-route") || "";
+    matchingElements(root, "[data-i18n-route]").each(function () {
+      const $element = $(this);
+      const key = $element.attr("data-i18n-route") || "";
       const route = t(key, "").replace(/^\/+/, "");
-      if (route) element.setAttribute("href", `#/${route}`);
+      if (route) $element.attr("href", `#/${route}`);
     });
-    const jquery = global.jQuery;
-    if (jquery?.fn?.select2) {
-      matchingElements(root, "select.select2-hidden-accessible").forEach(function (select) {
-        const label = select.getAttribute("aria-label") || select.getAttribute("title") || "";
-        if (label) jquery(select).next(".select2").find(".select2-selection").attr({ "aria-label": label, title: label });
+    if ($.fn.select2) {
+      matchingElements(root, "select.select2-hidden-accessible").each(function (_, select) {
+        const label = $(select).attr("aria-label") || $(select).attr("title") || "";
+        if (label) $(select).next(".select2").find(".select2-selection").attr({ "aria-label": label, title: label });
       });
     }
   }
@@ -2973,50 +2962,57 @@
     applyAutosavePreference();
     refreshStatusIcons(root);
     void syncSpaBackground();
-    root.querySelectorAll(EVENT_FORM).forEach(function (form) {
-      if (form instanceof HTMLFormElement) bindEventForm(form);
-    });
-    root.querySelectorAll(CURRENT_MATCH).forEach(function (panel) {
-      if (panel instanceof HTMLElement) bindCurrentMatch(panel);
-    });
-    root.querySelectorAll(IMPORT_PAGE).forEach(function (page) {
-      if (page instanceof HTMLElement) fgc.imports?.bindPage?.(page);
-    });
-    root.querySelectorAll(PLAYER_PAGE).forEach(function (page) {
-      if (page instanceof HTMLElement) fgc.players?.bindPage?.(page);
-    });
-    root.querySelectorAll(BRACKET_PAGE).forEach(function (page) {
-      if (page instanceof HTMLElement) fgc.bracket?.bindPage?.(page);
-    });
-    root.querySelectorAll(BRACKET_OVERLAY).forEach(function (page) {
-      if (page instanceof HTMLElement) fgc.bracket?.bindOverlay?.(page);
-    });
+    $(root)
+      .find(EVENT_FORM)
+      .each(function (_, form) {
+        if (form instanceof HTMLFormElement) bindEventForm(form);
+      });
+    $(root)
+      .find(CURRENT_MATCH)
+      .each(function (_, panel) {
+        if (panel instanceof HTMLElement) bindCurrentMatch(panel);
+      });
+    $(root)
+      .find(IMPORT_PAGE)
+      .each(function (_, page) {
+        if (page instanceof HTMLElement) fgc.imports?.bindPage?.(page);
+      });
+    $(root)
+      .find(PLAYER_PAGE)
+      .each(function (_, page) {
+        if (page instanceof HTMLElement) fgc.players?.bindPage?.(page);
+      });
+    $(root)
+      .find(BRACKET_PAGE)
+      .each(function (_, page) {
+        if (page instanceof HTMLElement) fgc.bracket?.bindPage?.(page);
+      });
+    $(root)
+      .find(BRACKET_OVERLAY)
+      .each(function (_, page) {
+        if (page instanceof HTMLElement) fgc.bracket?.bindOverlay?.(page);
+      });
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
-    init(document);
-  });
-
-  // SPA.js swaps page fragments without a full reload, so bind after every route load.
-  document.addEventListener("bySPA:load", function () {
+  $(document).on("DOMContentLoaded bySPA:load", function () {
     init(document);
   });
 
   // Language changes require dynamic Select2 labels and status icons to be rebuilt.
-  document.addEventListener("byCommon:language", function () {
+  $(document).on("byCommon:language", function () {
     applyLanguage(document);
     refreshCommonWidgets();
-    const form = document.querySelector(EVENT_FORM);
+    const form = $(EVENT_FORM)[0];
     if (form instanceof HTMLFormElement && currentState?.event) {
       fillEventForm(form, currentState.event);
     }
     void (async function () {
       countryNames = (await loadCountryNames()) || {};
-      const matchPanel = document.querySelector(CURRENT_MATCH);
+      const matchPanel = $(CURRENT_MATCH)[0];
       if (matchPanel instanceof HTMLElement && currentState) await loadCurrentMatch(matchPanel);
-      document.querySelectorAll(`${BRACKET_PAGE}, ${BRACKET_OVERLAY}`).forEach(function (page) {
+      $(`${BRACKET_PAGE}, ${BRACKET_OVERLAY}`).each(function (_, page) {
         if (page instanceof HTMLElement && fgc.bracket?.load) {
-          void fgc.bracket.load(page, page.matches(BRACKET_PAGE) ? fgc.bracket.managerView(page) : "");
+          void fgc.bracket.load(page, $(page).is(BRACKET_PAGE) ? fgc.bracket.managerView(page) : "");
         }
       });
       await refreshCountrySelects(document);

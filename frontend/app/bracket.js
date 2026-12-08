@@ -13,6 +13,7 @@
  * @throws {Error}
  */
 (function (global) {
+  const $ = global.jQuery;
   const fgc = global.StreamFGC;
   if (!fgc) throw new Error("StreamFGC core must load before app/bracket.js");
   if (fgc.bracket?.initialized) return;
@@ -100,8 +101,8 @@
    * @returns {unknown}
    */
   function bracketManagerView(page) {
-    const select = page?.querySelector?.("[data-bracket-manager-view-select]");
-    if (select instanceof HTMLSelectElement && select.value) return normalizeBracketView(select.value);
+    const view = $(page).find("select[data-bracket-manager-view-select]").val();
+    if (view) return normalizeBracketView(view);
     return normalizeBracketView(fgc.currentState?.bracket?.manager_view || BRACKET_ADMIN_VIEW);
   }
 
@@ -162,16 +163,12 @@
    * @returns {void}
    */
   function renderBracketViewSelect(root, selector, options, selectedView) {
-    const select = root.querySelector(selector);
-    if (!(select instanceof HTMLSelectElement)) return;
-    destroySelect(select);
-    select.innerHTML = (options || [])
-      .map(function (option) {
-        const selected = option.key === selectedView ? " selected" : "";
-        return /* HTML */ `<option value="${escapeHtml(option.key)}" ${selected}>${escapeHtml(option.name)}</option>`;
-      })
-      .join("");
-    select.value = selectedView;
+    const select = $(root).find(selector).filter("select");
+    if (!select.length) return;
+    destroySelect(select[0]);
+    select.empty();
+    for (const option of options || []) select.append(new Option(option.name, option.key, option.key === selectedView));
+    select.val(selectedView);
   }
 
   /**
@@ -181,22 +178,16 @@
    * @returns {void}
    */
   function renderBracketHeader(root, projection) {
-    const admin = root.matches(BRACKET_PAGE);
+    const admin = $(root).is(BRACKET_PAGE);
     root.dataset.rule = String(parseRuleValue(projection?.event?.rule || fgc.currentState?.event?.rule || 3) || 3);
-    const summary = root.querySelector("[data-bracket-summary]");
-    if (summary) summary.textContent = bracketSummary(projection, admin);
-
-    const eventLabel = root.querySelector("[data-bracket-overlay-event]");
-    if (eventLabel) eventLabel.textContent = [projection?.event?.name, projection?.event?.phase].filter(Boolean).join(" · ") || "stream.FGC";
-
-    const title = root.querySelector("[data-bracket-overlay-title]");
-    if (title) title.textContent = bracketViewName(projection) || t("bracket.title", "Bracket");
-
-    const randomize = root.querySelector("[data-bracket-randomize]");
-    if (randomize instanceof HTMLButtonElement) {
-      randomize.disabled = !projection?.can_randomize;
-      randomize.dataset.started = projection?.started ? "true" : "false";
-    }
+    const $root = $(root);
+    $root.find("[data-bracket-summary]").text(bracketSummary(projection, admin));
+    $root.find("[data-bracket-overlay-event]").text([projection?.event?.name, projection?.event?.phase].filter(Boolean).join(" · ") || "stream.FGC");
+    $root.find("[data-bracket-overlay-title]").text(bracketViewName(projection) || t("bracket.title", "Bracket"));
+    $root
+      .find("button[data-bracket-randomize]")
+      .prop("disabled", !projection?.can_randomize)
+      .attr("data-started", String(Boolean(projection?.started)));
 
     const options = projection?.views || [];
     renderBracketViewSelect(root, "[data-bracket-overlay-view-select]", options, projection?.overlay_view || BRACKET_ADMIN_VIEW);
@@ -469,35 +460,35 @@
    */
   function renderBracketProjection(root, projection, admin = false) {
     renderBracketHeader(root, projection);
-    const board = root.querySelector("[data-bracket-board]");
-    if (!board) return;
+    const board = $(root).find("[data-bracket-board]");
+    if (!board.length) return;
     const error = String(projection?.error || "");
     if (error) {
-      board.innerHTML = /* HTML */ `<div class="col-12"><div class="${EMPTY_STATE_CLASS}">${escapeHtml(error)}</div></div>`;
+      board.prop("innerHTML", /* HTML */ `<div class="col-12"><div class="${EMPTY_STATE_CLASS}">${escapeHtml(error)}</div></div>`);
       return;
     }
     const sections = projection?.sections || [];
-    board.innerHTML = sections.length
-      ? sections
-          .map(function (section) {
-            return bracketSectionHTML(section, admin, projection);
-          })
-          .join("")
-      : /* HTML */ `
-          <div class="col-12">
-            <div class="${EMPTY_STATE_CLASS}">${escapeHtml(t("bracket.empty", "No bracket matches found."))}</div>
-          </div>
-        `;
-    board.querySelectorAll("[data-flag-image]").forEach(function (image) {
-      if (!(image instanceof HTMLImageElement)) return;
-      image.addEventListener("error", function () {
-        image.remove();
-      });
+    board.prop(
+      "innerHTML",
+      sections.length
+        ? sections
+            .map(function (section) {
+              return bracketSectionHTML(section, admin, projection);
+            })
+            .join("")
+        : /* HTML */ `
+            <div class="col-12">
+              <div class="${EMPTY_STATE_CLASS}">${escapeHtml(t("bracket.empty", "No bracket matches found."))}</div>
+            </div>
+          `
+    );
+    board.find("img[data-flag-image]").on("error", function () {
+      $(this).remove();
     });
-    board.querySelectorAll("[data-fallback-image]").forEach(function (image) {
+    board.find("[data-fallback-image]").each(function (_, image) {
       setImageFallback(image);
     });
-    applyLanguage(board);
+    applyLanguage(board[0]);
   }
 
   // ===== BRACKET LOADING AND PERSISTENCE =====
@@ -511,16 +502,18 @@
     const scrollState = captureScrollState(root);
     const ticket = nextBracketLoadTicket(root);
     const app = await waitForBackend();
-    const admin = root.matches(BRACKET_PAGE);
+    const admin = $(root).is(BRACKET_PAGE);
     try {
       if (!app || typeof app.GetBracketView !== "function") {
-        const board = root.querySelector("[data-bracket-board]");
-        if (board)
-          board.innerHTML = /* HTML */ `
+        const board = $(root).find("[data-bracket-board]");
+        board.prop(
+          "innerHTML",
+          /* HTML */ `
             <div class="col-12">
               <div class="${EMPTY_STATE_CLASS}">${escapeHtml(t("bracket.status.backend_missing", "Open in Wails to edit tournament JSON."))}</div>
             </div>
-          `;
+          `
+        );
         setBracketStatus(root, "bracket.status.backend_missing", "Open in Wails to edit tournament JSON.", "warning");
         return null;
       }
@@ -661,7 +654,7 @@
    * @returns {unknown}
    */
   function readBracketScore(matchCard, side) {
-    const input = matchCard?.querySelector(`[data-bracket-score-input="${side}"]`);
+    const input = $(matchCard).find(`[data-bracket-score-input="${side}"]`)[0];
     if (!(input instanceof HTMLInputElement)) return 0;
     return clampScore(input.value, eventRuleLimit(matchCard));
   }
@@ -673,10 +666,10 @@
    * @returns {void}
    */
   function updateBracketScoreFromButton(page, button) {
-    const matchID = button.getAttribute("data-match-id") || "";
-    const side = Number(button.getAttribute("data-side") || 0);
-    const delta = Number(button.getAttribute("data-delta") || 0);
-    const matchCard = button.closest("[data-bracket-match]");
+    const matchID = $(button).attr("data-match-id") || "";
+    const side = Number($(button).attr("data-side") || 0);
+    const delta = Number($(button).attr("data-delta") || 0);
+    const matchCard = $(button).closest("[data-bracket-match]")[0];
     if (!matchID || !side || !delta || !(matchCard instanceof HTMLElement)) return;
 
     let player1Score = readBracketScore(matchCard, 1);
@@ -685,8 +678,8 @@
     if (side === 1) player1Score = clampScore(player1Score + delta, scoreLimit);
     if (side === 2) player2Score = clampScore(player2Score + delta, scoreLimit);
 
-    const player1Input = matchCard.querySelector('[data-bracket-score-input="1"]');
-    const player2Input = matchCard.querySelector('[data-bracket-score-input="2"]');
+    const player1Input = $(matchCard).find('[data-bracket-score-input="1"]')[0];
+    const player2Input = $(matchCard).find('[data-bracket-score-input="2"]')[0];
     if (player1Input instanceof HTMLInputElement) player1Input.value = String(player1Score);
     if (player2Input instanceof HTMLInputElement) player2Input.value = String(player2Score);
 
@@ -726,11 +719,11 @@
    */
   function handleBracketViewSelectChange(page, select) {
     if (!(select instanceof HTMLSelectElement)) return false;
-    if (select.matches("[data-bracket-overlay-view-select]")) {
+    if ($(select).is("[data-bracket-overlay-view-select]")) {
       void saveBracketOverlayView(page, select.value);
       return true;
     }
-    if (select.matches("[data-bracket-manager-view-select]")) {
+    if ($(select).is("[data-bracket-manager-view-select]")) {
       void saveBracketManagerView(page, select.value);
       return true;
     }
@@ -760,75 +753,59 @@
       true
     );
 
-    page.addEventListener("change", function (event) {
-      const target = event.target instanceof Element ? event.target : null;
-      if (handleBracketViewSelectChange(page, target)) event.preventDefault();
+    $(page).on("change.streamFgcBracketViews", "[data-bracket-overlay-view-select], [data-bracket-manager-view-select]", function (event) {
+      if (handleBracketViewSelectChange(page, this)) event.preventDefault();
     });
 
-    const jquery = global.jQuery;
-    if (jquery?.fn?.on) {
-      jquery(page)
-        .off("change.streamFgcBracketViews")
-        .on("change.streamFgcBracketViews", "[data-bracket-overlay-view-select], [data-bracket-manager-view-select]", function () {
-          handleBracketViewSelectChange(page, this);
-        });
-    }
+    $(page)
+      .find("[data-bracket-reset]")
+      .on("click", () => runBracketBackendMethod(page, "ResetBracket"));
+    $(page)
+      .find("[data-bracket-randomize]")
+      .on("click", () => runBracketBackendMethod(page, "RandomizeBracketSeeds"));
 
-    const reset = page.querySelector("[data-bracket-reset]");
-    if (reset) {
-      reset.addEventListener("click", function () {
-        runBracketBackendMethod(page, "ResetBracket");
-      });
-    }
-    const randomize = page.querySelector("[data-bracket-randomize]");
-    if (randomize) {
-      randomize.addEventListener("click", function () {
-        runBracketBackendMethod(page, "RandomizeBracketSeeds");
-      });
-    }
-
-    page.addEventListener("click", function (event) {
+    $(page).on("click", function (event) {
       const target = event.target instanceof Element ? event.target : null;
-      const scoreButton = target?.closest("[data-bracket-score-action]");
+      const scoreButton = $(target).closest("[data-bracket-score-action]")[0];
       if (scoreButton instanceof HTMLButtonElement) {
         event.preventDefault();
         updateBracketScoreFromButton(page, scoreButton);
         return;
       }
 
-      const currentButton = target?.closest("[data-bracket-current]");
+      const currentButton = $(target).closest("[data-bracket-current]")[0];
       if (currentButton instanceof HTMLButtonElement) {
         event.preventDefault();
-        const matchID = currentButton.getAttribute("data-bracket-current") || "";
+        const matchID = $(currentButton).attr("data-bracket-current") || "";
         runBracketBackendMethod(page, "SetCurrentMatch", matchID);
         return;
       }
 
-      const winnerButton = target?.closest("[data-bracket-winner]");
+      const winnerButton = $(target).closest("[data-bracket-winner]")[0];
       if (winnerButton instanceof HTMLButtonElement) {
         event.preventDefault();
-        const matchID = winnerButton.getAttribute("data-bracket-winner") || "";
-        const playerID = winnerButton.getAttribute("data-player-id") || "";
-        const reason = winnerButton.getAttribute("data-result-reason") || "";
+        const matchID = $(winnerButton).attr("data-bracket-winner") || "";
+        const playerID = $(winnerButton).attr("data-player-id") || "";
+        const reason = $(winnerButton).attr("data-result-reason") || "";
         if (reason) runBracketBackendMethod(page, "SetMatchResult", matchID, playerID, reason);
         else runBracketBackendMethod(page, "SetMatchWinner", matchID, playerID);
         return;
       }
 
-      const byeButton = target?.closest("[data-bracket-bye]");
+      const byeButton = $(target).closest("[data-bracket-bye]")[0];
       if (byeButton instanceof HTMLButtonElement) {
         event.preventDefault();
-        const matchID = byeButton.getAttribute("data-bracket-bye") || "";
-        const side = Number(byeButton.getAttribute("data-side") || 0);
-        const bye = byeButton.getAttribute("data-bye") === "true";
+        const matchID = $(byeButton).attr("data-bracket-bye") || "";
+        const side = Number($(byeButton).attr("data-side") || 0);
+        const bye = $(byeButton).attr("data-bye") === "true";
         runBracketBackendMethod(page, "SetMatchParticipantBye", matchID, side, bye);
         return;
       }
 
-      const clearButton = target?.closest("[data-bracket-clear]");
+      const clearButton = $(target).closest("[data-bracket-clear]")[0];
       if (clearButton instanceof HTMLButtonElement) {
         event.preventDefault();
-        const matchID = clearButton.getAttribute("data-bracket-clear") || "";
+        const matchID = $(clearButton).attr("data-bracket-clear") || "";
         runBracketBackendMethod(page, "SetMatchWinner", matchID, "");
         return;
       }
@@ -837,10 +814,10 @@
       if (seed) selectBracketSeedForSwap(page, seed);
     });
 
-    page.addEventListener("keydown", function (event) {
+    $(page).on("keydown", function (event) {
       if (event.key !== "Enter" && event.key !== " ") return;
       const target = event.target instanceof Element ? event.target : null;
-      const swapTarget = target?.closest("[data-bracket-seed-swap]");
+      const swapTarget = $(target).closest("[data-bracket-seed-swap]")[0];
       if (!(swapTarget instanceof HTMLElement)) return;
       event.preventDefault();
       const seed = bracketSwapSeedFromTarget(target) || Number(swapTarget.dataset.bracketSeedSwap || 0);

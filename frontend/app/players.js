@@ -13,6 +13,7 @@
  * @throws {Error}
  */
 (function (global) {
+  const $ = global.jQuery;
   const fgc = global.StreamFGC;
   if (!fgc) throw new Error("StreamFGC core must load before app/players.js");
   if (fgc.players?.initialized) return;
@@ -82,18 +83,18 @@
    * @returns {void}
    */
   function renderPlayers(page) {
-    const list = page.querySelector("[data-player-list]");
-    if (!list) return;
-    list.querySelectorAll("[data-player-form]").forEach(fgc.disposeAutosave);
-    destroySelects(list);
+    const list = $(page).find("[data-player-list]");
+    if (!list.length) return;
+    list.find("[data-player-form]").each((_, form) => fgc.disposeAutosave(form));
+    destroySelects(list[0]);
     const rows = playerEntriesForEvent(fgc.currentState).map(function ([playerID, player]) {
       return playerCard(playerID, player);
     });
-    list.innerHTML = rows.length ? rows.join("") : /* HTML */ `<div class="col-12"><div class="${EMPTY_STATE_CLASS}" data-i18n="players.empty">No players found.</div></div>`;
-    list.querySelectorAll("[data-player-form]").forEach(function (form) {
+    list.prop("innerHTML", rows.length ? rows.join("") : /* HTML */ `<div class="col-12"><div class="${EMPTY_STATE_CLASS}" data-i18n="players.empty">No players found.</div></div>`);
+    list.find("[data-player-form]").each(function (_, form) {
       if (!(form instanceof HTMLFormElement)) return;
       bindPlayerForm(form, page);
-      const playerID = form.getAttribute("data-player-form") || "";
+      const playerID = $(form).attr("data-player-form") || "";
       const savedSignature = playerSignature(fgc.currentState?.players?.[playerID] || {});
       if (formSignature(readPlayerForm, form) !== savedSignature) {
         markAutosaved(form, savedSignature);
@@ -101,9 +102,9 @@
         if (state?.options) scheduleAutosave(form, state.options);
       }
     });
-    enhanceSelects(list);
+    enhanceSelects(list[0]);
     applyAutosavePreference();
-    applyLanguage(list);
+    applyLanguage(list[0]);
   }
 
   /**
@@ -170,7 +171,7 @@
       return "";
     }
 
-    const playerID = form.getAttribute("data-player-form") || "";
+    const playerID = $(form).attr("data-player-form") || "";
     const playerPayload = readPlayerForm(form);
     const submittedSignature = JSON.stringify(playerPayload);
     const autosave = isAutosaveEnabled();
@@ -201,7 +202,7 @@
       return;
     }
 
-    const playerID = form.getAttribute("data-player-form") || "";
+    const playerID = $(form).attr("data-player-form") || "";
     setPlayerStatus(page, "players.status.portrait_uploading", "Uploading portrait...", "neutral");
     try {
       const imageData = await fileAsDataURL(file);
@@ -227,7 +228,7 @@
       return;
     }
 
-    const playerID = form.getAttribute("data-player-form") || "";
+    const playerID = $(form).attr("data-player-form") || "";
     setPlayerStatus(page, "players.status.portrait_removing", "Removing portrait...", "neutral");
     try {
       const url = await app.RemovePlayerPortrait(playerID);
@@ -246,12 +247,12 @@
    * @returns {void}
    */
   function bindPlayerPortraitDropzone(form, page) {
-    const dropzoneElement = form.querySelector("[data-player-dropzone]");
+    const dropzoneElement = $(form).find("[data-player-dropzone]")[0];
     if (!(dropzoneElement instanceof HTMLElement) || dropzoneElement.dataset.bound === "true") return;
     dropzoneElement.dataset.bound = "true";
     bindKeyboardClick(dropzoneElement);
 
-    const image = form.querySelector("[data-player-portrait]");
+    const image = $(form).find("[data-player-portrait]")[0];
     setImageFallback(image);
 
     if (typeof global.Dropzone === "undefined") {
@@ -287,10 +288,10 @@
    * @returns {void}
    */
   function bindPlayerPortraitRemove(form, page) {
-    const removeButton = form.querySelector("[data-player-portrait-remove]");
+    const removeButton = $(form).find("[data-player-portrait-remove]")[0];
     if (!(removeButton instanceof HTMLButtonElement) || removeButton.dataset.bound === "true") return;
     removeButton.dataset.bound = "true";
-    removeButton.addEventListener("click", function () {
+    $(removeButton).on("click", function () {
       void removePlayerPortrait(form, page);
     });
   }
@@ -310,7 +311,7 @@
     bindPlayerPortraitDropzone(form, page);
     bindPlayerPortraitRemove(form, page);
 
-    form.addEventListener("submit", function (event) {
+    $(form).on("submit", function (event) {
       event.preventDefault();
       void flushAutosave(form, options);
     });
