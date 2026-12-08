@@ -1,4 +1,10 @@
 "use strict";
+/*
+ * File: __tests__/init.test.js
+ * Desc: Checks application initialization for stream.fgc.
+ * Deps: node:assert/strict, node:fs, node:test, node:vm.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ */
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

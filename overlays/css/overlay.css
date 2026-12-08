@@ -9,6 +9,7 @@ body {
  * File: overlay.css
  * Desc: Shared 1920x1080 layout and visual components for stream.FGC OBS overlays.
  * Deps: Bootstrap, Animate.css, css/_common.css, js/overlay.js.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
  */
 :root {
   --fgc-stage-width: 120rem;

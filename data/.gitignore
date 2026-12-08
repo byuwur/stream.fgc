@@ -1,1 +1,6 @@
+# File: data/.gitignore
+# Desc: Defines the local files and build outputs excluded from Git.
+# Deps: Git.
+# Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+
 integrations.json

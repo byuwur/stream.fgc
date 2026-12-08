@@ -1,3 +1,10 @@
+/*
+ * File: backend/remediation_test.go
+ * Desc: Checks remediation for stream.fgc.
+ * Deps: Go standard library.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ */
+
 // Tournament transition regressions use isolated files and shared overlay fixtures.
 package backend
 

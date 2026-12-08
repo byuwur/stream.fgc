@@ -1,3 +1,8 @@
+# File: .github/workflows/quality.yml
+# Desc: Runs the project quality checks in CI.
+# Deps: GitHub Actions, actions/checkout@v7, actions/setup-go@v5, actions/setup-node@v4.
+# Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+
 name: Quality
 
 on:

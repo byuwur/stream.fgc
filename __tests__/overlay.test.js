@@ -1,4 +1,11 @@
 "use strict";
+/*
+ * File: __tests__/overlay.test.js
+ * Desc: Checks overlay for stream.fgc.
+ * Deps: node:test, node:assert/strict, node:fs, node:vm, node:path.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ */
+
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

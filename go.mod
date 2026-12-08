@@ -1,3 +1,8 @@
+// File: go.mod
+// Desc: Declares the Go module, toolchain version and module requirements.
+// Deps: Go 1.25.0.
+// Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+
 module stream.fgc
 
 go 1.25.0

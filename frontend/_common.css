@@ -1,3 +1,10 @@
+/*
+ * File: frontend/_common.css
+ * Desc: Defines shared styles for navigation, layout and application controls.
+ * Deps: ../assets/michroma.ttf, Bootstrap CSS variables.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ */
+
 html {
   font-size: 16px;
 }

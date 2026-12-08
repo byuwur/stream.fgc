@@ -1,5 +1,12 @@
 # stream.FGC
 
+<!--
+  File: README.md
+  Desc: Introduces stream.FGC and documents its usage and setup.
+  Deps: None.
+  Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+-->
+
 Local fighting-game tournament controller for players, matches, brackets and OBS overlays. Built with Go, Wails and [SPA.js](https://github.com/byuwur/spa.js).
 
 ## Index

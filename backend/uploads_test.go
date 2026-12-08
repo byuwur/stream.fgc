@@ -1,3 +1,10 @@
+/*
+ * File: backend/uploads_test.go
+ * Desc: Checks uploads for stream.fgc.
+ * Deps: Go standard library.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ */
+
 // Upload regressions exercise resource limits without allocating large images.
 package backend
 

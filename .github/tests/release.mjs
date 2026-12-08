@@ -1,4 +1,11 @@
-/** @file Verify native archive contents, provenance, and clean starter state. */
+/**
+ * File: .github/tests/release.mjs
+ * Desc: Verify native archive contents, provenance, and clean starter state.
+ * Deps: fflate, node:assert/strict, node:fs/promises, node:os, node:path, node:test, ../scripts/release.mjs.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ *
+ * @file Verify native archive contents, provenance, and clean starter state.
+ */
 import { unzipSync } from "fflate";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";

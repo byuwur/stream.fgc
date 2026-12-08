@@ -1,4 +1,9 @@
 /**
+ * File: .github/scripts/build.mjs
+ * Desc: Package the native controller and tracked runtime folders with clean starter data.
+ * Deps: fflate, node:assert/strict, node:fs/promises, node:path, node:url, node:util, ./release.mjs.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ *
  * @file Package the native controller and tracked runtime folders with clean starter data.
  * Run npm --prefix .github ci, then node .github/scripts/build.mjs --tag v0.0.0-local.
  * --binary adds a freshly built stream.FGC Windows executable; without it, build the runtime ZIP.

@@ -1,3 +1,8 @@
+# File: .github/workflows/deploy-ftp.yml
+# Desc: Deploys the site to the configured FTP host.
+# Deps: GitHub Actions, actions/checkout@v7, SamKirkland/FTP-Deploy-Action@v4.4.0.
+# Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+
 name: Deploy FTP
 
 on:
