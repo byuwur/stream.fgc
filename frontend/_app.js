@@ -1313,7 +1313,9 @@
     });
 
     if (selected && !matched) {
-      options.unshift(/* HTML */ ` <option value="${escapeHtml(selected)}" data-logo="${escapeHtml(FALLBACK_ASSET)}" data-background="" selected>${escapeHtml(selected)}</option> `);
+      options.unshift(/* HTML */ `
+        <option value="${escapeHtml(selected)}" data-logo="${escapeHtml(FALLBACK_ASSET)}" data-background="" selected>${escapeHtml(selected)}</option>
+      `);
     }
 
     return /* HTML */ `
@@ -1336,11 +1338,15 @@
       const isSelected = catalogEntryMatches(row, selected);
       const value = valueField === "key" ? row.key : row.name;
       matched = matched || isSelected;
-      return /* HTML */ ` <option value="${escapeHtml(value)}" data-key="${escapeHtml(row.key)}" ${isSelected ? " selected" : ""}>${escapeHtml(row.name)}</option> `;
+      return /* HTML */ `
+        <option value="${escapeHtml(value)}" data-key="${escapeHtml(row.key)}" ${isSelected ? " selected" : ""}>${escapeHtml(row.name)}</option>
+      `;
     });
 
     if (selected && !matched) {
-      options.unshift(/* HTML */ `<option value="${escapeHtml(selected)}" selected>${escapeHtml(selected)}</option>`);
+      options.unshift(/* HTML */ `
+        <option value="${escapeHtml(selected)}" selected>${escapeHtml(selected)}</option>
+      `);
     }
 
     return /* HTML */ `
@@ -1366,7 +1372,9 @@
     });
 
     if (selected && !matched) {
-      options.unshift(/* HTML */ ` <option value="${escapeHtml(selected)}" data-portrait="${escapeHtml(FALLBACK_ASSET)}" selected>${escapeHtml(selected)}</option> `);
+      options.unshift(/* HTML */ `
+        <option value="${escapeHtml(selected)}" data-portrait="${escapeHtml(FALLBACK_ASSET)}" selected>${escapeHtml(selected)}</option>
+      `);
     }
 
     return /* HTML */ `
@@ -1879,7 +1887,12 @@
           <img class="flex-shrink-0 rounded-1" src="${escapeHtml(countryFlagPath(country))}" alt="" loading="lazy" data-flag-image style="width: 1.375rem; height: 1rem; object-fit: cover; box-shadow: 0 0 0 0.0625rem var(--fgc-border);" />
         `
       : "";
-    return /* HTML */ `<span class="d-inline-flex gap-2 align-items-center mw-100 mt-2 fw-bold" style="color: var(--fgc-text-soft);">${image}<span class="text-truncate">${escapeHtml(countryLabel(country))}</span></span>`;
+    return /* HTML */ `
+      <span class="d-inline-flex gap-2 align-items-center mw-100 mt-2 fw-bold" style="color: var(--fgc-text-soft);">
+        ${image}
+        <span class="text-truncate">${escapeHtml(countryLabel(country))}</span>
+      </span>
+    `;
   }
 
   /**
@@ -1918,11 +1931,19 @@
       <div class="d-flex gap-2 col-12 col-sm-6">
         <div class="flex-grow-1 overflow-hidden rounded border d-flex flex-column" data-match-image-frame>
           <img class="w-100 h-100 object-fit-cover" src="${escapeHtml(side === 1 ? character.portrait : playerImage)}" alt="${escapeHtml(side === 1 ? characterAlt : playerAlt)}" loading="lazy" data-fallback-image />
-          ${side === 1 ? /* HTML */ `<span class="px-1 py-1 small fw-bold lh-sm text-center text-truncate" data-match-character-label>${escapeHtml(character.name)}</span>` : ""}
+          ${side === 1
+            ? /* HTML */ `
+                <span class="px-1 py-1 small fw-bold lh-sm text-center text-truncate" data-match-character-label>${escapeHtml(character.name)}</span>
+              `
+            : ""}
         </div>
         <div class="flex-grow-1 overflow-hidden rounded border d-flex flex-column" data-match-image-frame>
           <img class="w-100 h-100 object-fit-cover" src="${escapeHtml(side === 1 ? playerImage : character.portrait)}" alt="${escapeHtml(side === 1 ? playerAlt : characterAlt)}" loading="lazy" data-fallback-image />
-          ${side === 1 ? "" : /* HTML */ `<span class="px-1 py-1 small fw-bold lh-sm text-center text-truncate" data-match-character-label>${escapeHtml(character.name)}</span>`}
+          ${side === 1
+            ? ""
+            : /* HTML */ `
+                <span class="px-1 py-1 small fw-bold lh-sm text-center text-truncate" data-match-character-label>${escapeHtml(character.name)}</span>
+              `}
         </div>
       </div>
     `;
@@ -2060,17 +2081,30 @@
           <div class="row g-3 align-items-stretch">
             <div class="col-12 d-flex flex-wrap gap-2 align-items-center justify-content-between">
               ${side === 1
-                ? /* HTML */ ` <p class="fgc-kicker m-0">${escapeHtml(side === 1 ? t("match.player_one", "Player 1") : t("match.player_two", "Player 2"))}</p> `
-                : /* HTML */ `<span class="fgc-title fw-bold fs-5">${escapeHtml(playerID)}</span>`}
+                ? /* HTML */ `
+                    <p class="fgc-kicker m-0">${escapeHtml(side === 1 ? t("match.player_one", "Player 1") : t("match.player_two", "Player 2"))}</p>
+                  `
+                : /* HTML */ `
+                    <span class="fgc-title fw-bold fs-5">${escapeHtml(playerID)}</span>
+                  `}
               ${side === 1
-                ? /* HTML */ `<span class="fgc-title fw-bold fs-5">${escapeHtml(playerID)}</span>`
-                : /* HTML */ ` <p class="fgc-kicker m-0">${escapeHtml(side === 1 ? t("match.player_one", "Player 1") : t("match.player_two", "Player 2"))}</p> `}
+                ? /* HTML */ `
+                    <span class="fgc-title fw-bold fs-5">${escapeHtml(playerID)}</span>
+                  `
+                : /* HTML */ `
+                    <p class="fgc-kicker m-0">${escapeHtml(side === 1 ? t("match.player_one", "Player 1") : t("match.player_two", "Player 2"))}</p>
+                  `}
             </div>
             ${side === 1 ? matchMediaHTML(participant, side) : ""}
             <div class="col-12 col-sm d-flex flex-column ${side === 1 ? "align-items-end" : "align-items-start"}">
               <h3 class="fgc-title fs-5 lh-sm m-0">${escapeHtml(name)}</h3>
               <p class="mt-2 mb-0 fw-bold text-truncate" style="color: var(--fgc-text-muted);">${escapeHtml(meta || "")}</p>
-              ${country} ${complete ? /* HTML */ `<span class="fgc-title fs-4 mt-3">${score}</span>` : scoreStepperHTML(score, { side, prefix: "score", limit: scoreLimit })}
+              ${country}
+              ${complete
+                ? /* HTML */ `
+                    <span class="fgc-title fs-4 mt-3">${score}</span>
+                  `
+                : scoreStepperHTML(score, { side, prefix: "score", limit: scoreLimit })}
             </div>
             ${side === 1 ? "" : matchMediaHTML(participant, side)}
           </div>
@@ -2118,7 +2152,8 @@
               data-current-side-swap
               title="${escapeHtml(t("match.swap_sides", "Swap sides"))}"
               aria-label="${escapeHtml(t("match.swap_sides", "Swap sides"))}">
-              <i class="fas fa-exchange-alt" aria-hidden="true"></i><span>${escapeHtml(t("match.swap_sides", "Swap sides"))}</span>
+              <i class="fas fa-exchange-alt" aria-hidden="true"></i>
+              <span>${escapeHtml(t("match.swap_sides", "Swap sides"))}</span>
             </button>
           </div>
         </div>
@@ -2415,7 +2450,9 @@
       ${options
         .map(function (code) {
           const name = countryName(code);
-          return /* HTML */ ` <option value="${escapeHtml(code)}" data-country-name="${escapeHtml(name)}" ${code === selected ? " selected" : ""}>${escapeHtml(countryLabel(code))}</option> `;
+          return /* HTML */ `
+            <option value="${escapeHtml(code)}" data-country-name="${escapeHtml(name)}" ${code === selected ? " selected" : ""}>${escapeHtml(countryLabel(code))}</option>
+          `;
         })
         .join("")}
     `;
@@ -2506,10 +2543,15 @@
    */
   function countrySelectTemplate(data) {
     const code = String(data.id || data.text || "").toUpperCase();
-    if (!code) return $(/* HTML */ `<span></span>`).addClass("fgc-country-option d-inline-flex gap-2 align-items-center");
+    if (!code)
+      return $(/* HTML */ `
+        <span></span>
+      `).addClass("fgc-country-option d-inline-flex gap-2 align-items-center");
 
     const name = data.element?.dataset?.countryName || countryName(code);
-    const option = $(/* HTML */ `<span></span>`).addClass("fgc-country-option d-inline-flex gap-2 align-items-center");
+    const option = $(/* HTML */ `
+      <span></span>
+    `).addClass("fgc-country-option d-inline-flex gap-2 align-items-center");
     if (isISO2Code(code)) {
       $(`<img />`, {
         alt: "",
@@ -2518,7 +2560,9 @@
         src: countryFlagPath(code)
       }).appendTo(option);
     }
-    $(/* HTML */ `<span></span>`)
+    $(/* HTML */ `
+      <span></span>
+    `)
       .addClass("fgc-country-label")
       .text(name ? `${code} (${name})` : code)
       .appendTo(option);
@@ -2534,11 +2578,16 @@
    */
   function mediaSelectTemplate(data, imageAttribute, imageClass) {
     const text = String(data.text || "");
-    if (!text) return $(/* HTML */ `<span></span>`).addClass("fgc-media-option d-inline-flex gap-2 align-items-center");
+    if (!text)
+      return $(/* HTML */ `
+        <span></span>
+      `).addClass("fgc-media-option d-inline-flex gap-2 align-items-center");
 
     const element = data.element;
     const imagePath = element?.dataset?.[imageAttribute] || FALLBACK_ASSET;
-    const option = $(/* HTML */ `<span></span>`).addClass("fgc-media-option d-inline-flex gap-2 align-items-center");
+    const option = $(/* HTML */ `
+      <span></span>
+    `).addClass("fgc-media-option d-inline-flex gap-2 align-items-center");
     $(`<img />`, {
       alt: "",
       class: `fgc-media-image ${imageClass}`,
@@ -2551,7 +2600,11 @@
         this.src = FALLBACK_ASSET;
       })
       .appendTo(option);
-    $(/* HTML */ `<span></span>`).text(text).appendTo(option);
+    $(/* HTML */ `
+      <span></span>
+    `)
+      .text(text)
+      .appendTo(option);
     return option;
   }
 

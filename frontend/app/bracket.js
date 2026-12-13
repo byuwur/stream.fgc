@@ -234,7 +234,9 @@
     const scoreControl =
       admin && !controlsLocked
         ? scoreStepperHTML(score, { side, matchID: match?.id || "", prefix: "bracket", compact: true, limit: parseRuleValue(projection?.event?.rule || fgc.currentState?.event?.rule || 3) || 3 })
-        : /* HTML */ `<span class="fgc-title fs-6">${Number(score || 0)}</span>`;
+        : /* HTML */ `
+            <span class="fgc-title fs-6">${Number(score || 0)}</span>
+          `;
     const actionControls = controlsLocked ? "" : bracketParticipantActionsHTML(match, side, admin);
     const swapLabel = t("bracket.swap_player", "Select player to swap");
     return /* HTML */ `
@@ -249,9 +251,17 @@
           ${flag} ${bracketParticipantMediaHTML(participant)}
           <span class="min-w-0 flex-grow-1">
             <span class="d-block fw-bold text-truncate">${escapeHtml(name)}</span>
-            ${team ? /* HTML */ `<span class="d-block small text-truncate" style="color: var(--fgc-text-muted);">${escapeHtml(team)}</span>` : ""}
+            ${team
+              ? /* HTML */ `
+                  <span class="d-block small text-truncate" style="color: var(--fgc-text-muted);">${escapeHtml(team)}</span>
+                `
+              : ""}
           </span>
-          ${reason && (winner || loser) ? /* HTML */ `<span class="badge rounded-pill border flex-shrink-0" data-bracket-reason="${escapeHtml(reasonKey)}">${escapeHtml(reason)}</span>` : ""}
+          ${reason && (winner || loser)
+            ? /* HTML */ `
+                <span class="badge rounded-pill border flex-shrink-0" data-bracket-reason="${escapeHtml(reasonKey)}">${escapeHtml(reason)}</span>
+              `
+            : ""}
           <div class="d-flex flex-nowrap gap-1 align-items-center justify-content-end flex-shrink-0 ms-2" data-bracket-player-controls>
             ${scoreControl} ${actionControls}
             ${swapAttrs && !controlsLocked
@@ -368,7 +378,8 @@
         title="${escapeHtml(currentTitle)}"
         aria-label="${escapeHtml(currentTitle)}"
         ${current}>
-        <i class="fas fa-crosshairs" aria-hidden="true"></i><span>${escapeHtml(currentLabel)}</span>
+        <i class="fas fa-crosshairs" aria-hidden="true"></i>
+        <span>${escapeHtml(currentLabel)}</span>
       </button>
     `;
     return /* HTML */ `
@@ -464,7 +475,12 @@
     if (!board.length) return;
     const error = String(projection?.error || "");
     if (error) {
-      board.prop("innerHTML", /* HTML */ `<div class="col-12"><div class="${EMPTY_STATE_CLASS}">${escapeHtml(error)}</div></div>`);
+      board.prop(
+        "innerHTML",
+        /* HTML */ `
+          <div class="col-12"><div class="${EMPTY_STATE_CLASS}">${escapeHtml(error)}</div></div>
+        `
+      );
       return;
     }
     const sections = projection?.sections || [];

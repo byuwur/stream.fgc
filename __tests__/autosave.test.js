@@ -31,8 +31,12 @@ function runtime(app) {
       const nodes = target === "#spa-bg" ? [background] : typeof target === "string" ? [] : [target];
       return {
         0: nodes[0],
-        find(selector) { return window.jQuery(selector); },
-        each(callback) { nodes.forEach((node, i) => callback.call(node, i, node)); },
+        find(selector) {
+          return window.jQuery(selector);
+        },
+        each(callback) {
+          nodes.forEach((node, i) => callback.call(node, i, node));
+        },
         on() {},
         off() {}
       };

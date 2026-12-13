@@ -267,7 +267,9 @@
    */
   function importPlayersTable(players) {
     if (!players.length) {
-      return /* HTML */ ` <div class="fgc-empty border rounded p-3 text-center">${escapeHtml(t("import.no_players", "No players found in this import."))}</div> `;
+      return /* HTML */ `
+        <div class="fgc-empty border rounded p-3 text-center">${escapeHtml(t("import.no_players", "No players found in this import."))}</div>
+      `;
     }
     const rows = players
       .slice(0, 64)
@@ -283,7 +285,11 @@
       })
       .join("");
     const hiddenCount = Math.max(0, players.length - 64);
-    const hiddenNote = hiddenCount ? /* HTML */ ` <p class="mt-2 mb-0 small" data-muted-text>${escapeHtml(t("import.players_more", "{count} more players hidden from preview.").replace("{count}", String(hiddenCount)))}</p> ` : "";
+    const hiddenNote = hiddenCount
+      ? /* HTML */ `
+          <p class="mt-2 mb-0 small" data-muted-text>${escapeHtml(t("import.players_more", "{count} more players hidden from preview.").replace("{count}", String(hiddenCount)))}</p>
+        `
+      : "";
     return /* HTML */ `
       <div class="table-responsive border rounded p-2" data-import-preview-table>
         <table class="table table-dark align-middle m-0">
@@ -295,9 +301,7 @@
               <th class="small text-uppercase">${escapeHtml(t("import.country", "Country"))}</th>
             </tr>
           </thead>
-          <tbody>
-            ${rows}
-          </tbody>
+          <tbody>${rows}</tbody>
         </table>
       </div>
       ${hiddenNote}
@@ -329,7 +333,9 @@
                 <div class="border border-warning rounded p-3">
                   ${warnings
                     .map(function (warning) {
-                      return /* HTML */ `<p class="m-0 small">${escapeHtml(warning)}</p>`;
+                      return /* HTML */ `
+                        <p class="m-0 small">${escapeHtml(warning)}</p>
+                      `;
                     })
                     .join("")}
                 </div>

@@ -27,7 +27,11 @@
       <h1>stream.FGC</h1>
       <a href="https://github.com/byuwur/stream.fgc">stream.FGC on GitHub</a>
     </main>
-    <footer><a href="https://byuwur.co/privacy/stream.fgc">Privacy</a> · <a href="https://byuwur.co/cookies/stream.fgc">Cookies</a></footer>
+    <footer>
+      <a href="https://byuwur.co/privacy/stream.fgc">Privacy</a>
+      ·
+      <a href="https://byuwur.co/cookies/stream.fgc">Cookies</a>
+    </footer>
     <script>
       /* Optional analytics for this project's public website. */
       (() => {
@@ -185,7 +189,10 @@
                 // GA4 needs an HTTPS document. Drop the parent URL parameters before running the tag.
                 doc.open();
                 owner.contentWindow.history.replaceState(null, "", "/");
-                doc.write(/* HTML */ `<!doctype html>${frameTemplate.innerHTML}`);
+                doc.write(/* HTML */ `
+                  <!doctype html>
+                  ${frameTemplate.innerHTML}
+                `);
                 doc.close();
               } catch {
                 stop(false);
@@ -206,7 +213,9 @@
               script.src = "https://www.googletagmanager.com/gtag/js?id=" + measurement;
               owner.contentDocument.head.append(script);
             };
-            owner.srcdoc = /* HTML */ `<!doctype html>`;
+            owner.srcdoc = /* HTML */ `
+              <!doctype html>
+            `;
             document.body.append(owner);
           }
           if (frameReady) frame.contentWindow[disable] = false;
