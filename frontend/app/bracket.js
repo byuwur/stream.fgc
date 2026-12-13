@@ -19,7 +19,6 @@
   if (fgc.bracket?.initialized) return;
 
   const {
-    applyLanguage,
     bracketParticipantMediaHTML,
     bracketSwapSeedFromTarget,
     captureScrollState,
@@ -504,7 +503,6 @@
     board.find("[data-fallback-image]").each(function (_, image) {
       setImageFallback(image);
     });
-    applyLanguage(board[0]);
   }
 
   // ===== BRACKET LOADING AND PERSISTENCE =====

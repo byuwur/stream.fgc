@@ -21,37 +21,12 @@
   if (global.StreamFGC?.initialized) return;
   const fgc = (global.StreamFGC = global.StreamFGC || {});
 
-  /**
-   * Builds a frontend-owned URL through SPA.js when possible.
-   * @param {string} path Path to normalize or resolve.
-   * @returns {unknown}
-   */
-  function appAssetURL(path) {
-    const normalized = `/${String(path || "").replace(/^\/+/, "")}`;
-    if (typeof global.bySPA?.buildRequestURL === "function") return global.bySPA.buildRequestURL(normalized);
-    return `.${normalized}`;
-  }
+  // Source previews run under /frontend. Wails serves the same files at its root.
+  const assetRoot = /\/frontend\/?$/i.test(new URL(global.bySPA.HOME_PATH).pathname) ? ".." : "";
 
-  /**
-   * Builds URLs for external runtime folders beside the repo or portable exe.
-   * @param {string} path Path to normalize or resolve.
-   * @returns {string}
-   */
+  /** Resolve a tournament asset outside the embedded frontend. */
   function externalURL(path) {
-    const normalized = String(path || "").replace(/^\/+/, "");
-    const homePath = String(global.bySPA?.HOME_PATH || global.location.origin || "").replace(/\/$/, "");
-    let base = null;
-    try {
-      base = new URL(`${homePath || "."}/`, global.location.href);
-    } catch (_) {
-      base = new URL("./", global.location.href);
-    }
-
-    if (base.pathname.replace(/\/$/, "").toLowerCase().endsWith("/frontend")) {
-      base = new URL("../", base);
-    }
-
-    return new URL(normalized, base).toString();
+    return global.bySPA.buildRequestURL(assetRoot + path);
   }
 
   const GLOBAL_RELOAD = "[data-global-reload]";
@@ -162,15 +137,7 @@
     return backendBinding() || (await loadGeneratedBackend());
   }
 
-  /**
-   * Resolves one i18n string through SPA.js and falls back to a literal label.
-   * @param {string} key Stored property or lookup key.
-   * @param {string} fallback Value to use when the requested value is unavailable.
-   * @returns {unknown}
-   */
-  function t(key, fallback) {
-    return global.byCommon?.getLangString?.(key, fallback) || fallback;
-  }
+  const t = global.byCommon.getLangString;
 
   /**
    * Finds the current stream.FGC page shell for a form or control.
@@ -468,17 +435,12 @@
   // ===== DOM AND FORM HELPERS =====
 
   /**
-   * Escapes strings before interpolating dynamic HTML.
+   * Extend SPA text escaping to quoted attributes used in the same templates.
    * @param {unknown} value Value supplied by the caller.
    * @returns {string}
    */
   function escapeHtml(value) {
-    return String(value ?? "")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
+    return global.escape_html(value).replaceAll('"', "&quot;").replaceAll("'", "&#039;");
   }
 
   /**
@@ -733,29 +695,14 @@
     setControlsEnabled(root, "button", enabled);
   }
 
-  /**
-   * Reads the user's autosave preference from localStorage.
-   * @returns {boolean}
-   */
+  /** Returns whether autosave is enabled for this SPA. */
   function isAutosaveEnabled() {
-    try {
-      return global.localStorage?.getItem(AUTOSAVE_STORAGE_KEY) !== "false";
-    } catch (_) {
-      return true;
-    }
+    return global.byStorage.getItem(AUTOSAVE_STORAGE_KEY) !== "false";
   }
 
-  /**
-   * Persists the user's autosave preference.
-   * @param {boolean} enabled Whether controls or behavior should be enabled.
-   * @returns {void}
-   */
+  /** Persists the autosave preference for this SPA. */
   function setAutosaveEnabled(enabled) {
-    try {
-      global.localStorage?.setItem(AUTOSAVE_STORAGE_KEY, enabled ? "true" : "false");
-    } catch (_) {
-      // localStorage may be unavailable in some embedded contexts.
-    }
+    global.byStorage.setItem(AUTOSAVE_STORAGE_KEY, String(enabled));
   }
 
   /**
@@ -1009,52 +956,21 @@
   }
 
   /**
-   * Returns the active SPA language limited to supported app languages.
-   * @returns {string}
-   */
-  function currentLanguage() {
-    const lang = String(global.byCommon?.getLanguage?.() || global.bySPA?.APP_LANG || global.localStorage?.getItem("APP_LANG") || document.documentElement.lang || "es")
-      .slice(0, 2)
-      .toLowerCase();
-    return ["en", "es", "ja"].includes(lang) ? lang : "es";
-  }
-
-  /**
-   * Loads JSON from external runtime folders instead of the embedded frontend.
-   * @param {string} path Path to normalize or resolve.
-   * @returns {Promise<unknown>} The resulting asynchronous value.
-   */
-  async function loadExternalJSON(path) {
-    return loadJSON(externalURL(path));
-  }
-
-  /**
-   * Loads JSON with jQuery when available, otherwise with fetch.
-   * @param {string} path Path to normalize or resolve.
-   * @returns {Promise<unknown>} The resulting asynchronous value.
-   * @throws {Error}
-   */
-  async function loadJSON(path) {
-    const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(String(path || "")) ? String(path) : appAssetURL(path);
-    return $.ajax({ url, dataType: "json", cache: true });
-  }
-
-  /**
    * Loads localized country names used by the flag Select2 template.
-   * @param {string} [lang=currentLanguage()] Language identifier to normalize or load.
+   * @param {string} [lang=global.byCommon.getLanguage()] Language identifier to normalize or load.
    * @returns {Promise<unknown>} The resulting asynchronous value.
    */
-  async function loadCountryNames(lang = currentLanguage()) {
-    const normalized = ["en", "es", "ja"].includes(lang) ? lang : "es";
-    if (countryNameCache[normalized]) return countryNameCache[normalized];
+  async function loadCountryNames(lang = global.byCommon.getLanguage()) {
+    if (!global.bySPA.APP_LANGS.includes(lang)) lang = global.bySPA.DEFAULT_APP_LANG;
+    if (countryNameCache[lang]) return countryNameCache[lang];
 
     try {
-      const names = await loadJSON(`/lang/flags.${normalized}.json`);
-      countryNameCache[normalized] = names || {};
-      return countryNameCache[normalized];
+      const names = await $.getJSON(global.bySPA.buildRequestURL(`/lang/flags.${lang}.json`));
+      countryNameCache[lang] = names || {};
+      return countryNameCache[lang];
     } catch (error) {
-      console.warn(`Could not load flag names for ${normalized}`, error);
-      if (normalized !== "en") return loadCountryNames("en");
+      console.warn(`Could not load flag names for ${lang}`, error);
+      if (lang !== "en") return loadCountryNames("en");
       return {};
     }
   }
@@ -1194,7 +1110,7 @@
   async function ensureProviderCatalog() {
     if (providers.length) return providers;
     try {
-      providers = normalizeLocalCatalogRows(await loadExternalJSON("/assets/providers.json"));
+      providers = normalizeLocalCatalogRows(await $.getJSON(externalURL("/assets/providers.json")));
     } catch (error) {
       console.warn("Could not load import providers catalog", error);
       providers = [];
@@ -1245,7 +1161,7 @@
       }
     } else {
       try {
-        const rows = await loadExternalJSON(`/assets/${gameKey}/characters.json`);
+        const rows = await $.getJSON(externalURL(`/assets/${gameKey}/characters.json`));
         characters = Object.entries(rows || {}).map(function ([key, name]) {
           return {
             key: String(key || ""),
@@ -2646,12 +2562,13 @@
             </section>
             <section class="col-12 col-md-8 d-flex flex-column">
               <div class="d-inline-flex gap-2 align-items-baseline text-nowrap mb-3" data-section-heading>
-                <span class="fgc-kicker fgc-title fs-6 lh-1 m-0" data-i18n="players.player">Player</span><strong class="fgc-title d-inline-block fs-4 lh-1">${escapeHtml(playerID)}</strong>
+                <span class="fgc-kicker fgc-title fs-6 lh-1 m-0" data-i18n="players.player">${escapeHtml(t("players.player", "Player"))}</span>
+                <strong class="fgc-title d-inline-block fs-4 lh-1">${escapeHtml(playerID)}</strong>
               </div>
 
               <div class="row g-3">
                 <label class="col-12 col-xl-6 m-0">
-                  <span class="d-block mb-2 fw-bold" data-field-label data-i18n="player.name">Name</span>
+                  <span class="d-block mb-2 fw-bold" data-field-label data-i18n="player.name">${escapeHtml(t("player.name", "Name"))}</span>
                   <input
                     class="form-control"
                     type="text"
@@ -2663,7 +2580,7 @@
                 </label>
 
                 <label class="col-12 col-xl-6 m-0">
-                  <span class="d-block mb-2 fw-bold" data-field-label data-i18n="player.team">Team</span>
+                  <span class="d-block mb-2 fw-bold" data-field-label data-i18n="player.team">${escapeHtml(t("player.team", "Team"))}</span>
                   <input
                     class="form-control"
                     type="text"
@@ -2675,7 +2592,7 @@
                 </label>
 
                 <label class="col-12 col-xl-6 m-0">
-                  <span class="d-block mb-2 fw-bold" data-field-label data-i18n="player.country">Country</span>
+                  <span class="d-block mb-2 fw-bold" data-field-label data-i18n="player.country">${escapeHtml(t("player.country", "Country"))}</span>
                   <select
                     class="form-select"
                     name="country"
@@ -2688,7 +2605,7 @@
                 </label>
 
                 <label class="col-12 col-xl-6 m-0">
-                  <span class="d-block mb-2 fw-bold" data-field-label data-i18n="player.character">Character</span>
+                  <span class="d-block mb-2 fw-bold" data-field-label data-i18n="player.character">${escapeHtml(t("player.character", "Character"))}</span>
                   <select
                     class="form-select"
                     name="character"
@@ -2710,7 +2627,8 @@
                     title="${escapeHtml(t("player.portrait.drop.title", "Upload player portrait"))}"
                     aria-label="${escapeHtml(t("player.portrait.drop.title", "Upload player portrait"))}">
                     <div class="dz-message d-inline-flex gap-2 align-items-center justify-content-center m-0 text-center text-nowrap fw-bold lh-sm">
-                      <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i><span data-i18n="player.portrait.drop">Drop or click image</span>
+                      <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
+                      <span data-i18n="player.portrait.drop">${escapeHtml(t("player.portrait.drop", "Drop or click image"))}</span>
                     </div>
                   </div>
                 </div>
@@ -2722,7 +2640,8 @@
                     data-player-portrait-remove
                     title="${escapeHtml(t("player.portrait.remove.title", "Remove player portrait"))}"
                     aria-label="${escapeHtml(t("player.portrait.remove.title", "Remove player portrait"))}">
-                    <i class="fas fa-trash" aria-hidden="true"></i> <span data-i18n="player.portrait.remove">Remove picture</span>
+                    <i class="fas fa-trash" aria-hidden="true"></i>
+                    <span data-i18n="player.portrait.remove">${escapeHtml(t("player.portrait.remove", "Remove picture"))}</span>
                   </button>
                 </div>
 
@@ -2733,7 +2652,8 @@
                     data-manual-save
                     title="${escapeHtml(t("players.save.title", "Save this player now"))}"
                     aria-label="${escapeHtml(t("players.save.title", "Save this player now"))}">
-                    <i class="fas fa-save" aria-hidden="true"></i> <span data-i18n="players.save">Save now</span>
+                    <i class="fas fa-save" aria-hidden="true"></i>
+                    <span data-i18n="players.save">${escapeHtml(t("players.save", "Save now"))}</span>
                   </button>
                 </div>
               </div>
@@ -2776,8 +2696,7 @@
           width: "100%",
           ...templateOptions
         });
-        const label = select.attr("aria-label") || select.attr("title");
-        if (label) select.next(".select2").find(".select2-selection").attr({ "aria-label": label, title: label });
+        syncSelectLabel(this);
       });
   }
 
@@ -2828,70 +2747,10 @@
     enhanceSelects(root);
   }
 
-  /**
-   * Returns root plus descendants matching a selector without firing SPA.js lifecycle events.
-   * @param {Document|HTMLElement} root Container whose descendants belong to this operation.
-   * @param {string} selector CSS selector identifying the target elements.
-   * @returns {jQuery}
-   */
-  function matchingElements(root, selector) {
-    return $(root).find(selector).addBack(selector);
-  }
-
-  /**
-   * Applies i18n to injected markup without dispatching byCommon:language again.
-   * @param {Document|HTMLElement} root Container whose descendants belong to this operation.
-   * @returns {void}
-   */
-  function applyLanguage(root) {
-    matchingElements(root, "[data-i18n]").each(function () {
-      const $element = $(this);
-      const key = $element.attr("data-i18n") || "";
-      $element.text(t(key, $element.text()));
-    });
-    matchingElements(root, "[data-i18n-html]").each(function () {
-      const $element = $(this);
-      const key = $element.attr("data-i18n-html") || "";
-      $element.prop("innerHTML", t(key, $element.html()));
-    });
-    matchingElements(root, "[data-i18n-title]").each(function () {
-      const $element = $(this);
-      const key = $element.attr("data-i18n-title") || "";
-      const value = t(key, $element.attr("title") || "");
-      $element.attr("title", value);
-    });
-    matchingElements(root, "[data-i18n-label]").each(function () {
-      const $element = $(this);
-      const key = $element.attr("data-i18n-label") || "";
-      const value = t(key, $element.attr("aria-label") || $element.attr("title") || "");
-      $element.attr("aria-label", value);
-    });
-    matchingElements(root, "[data-i18n-alt]").each(function () {
-      const $element = $(this);
-      const key = $element.attr("data-i18n-alt") || "";
-      const value = t(key, $element.attr("alt") || "");
-      $element.attr("alt", value);
-    });
-    matchingElements(root, "[data-i18n-route]").each(function () {
-      const $element = $(this);
-      const key = $element.attr("data-i18n-route") || "";
-      const route = t(key, "").replace(/^\/+/, "");
-      if (route) $element.attr("href", `#/${route}`);
-    });
-    if ($.fn.select2) {
-      matchingElements(root, "select.select2-hidden-accessible").each(function (_, select) {
-        const label = $(select).attr("aria-label") || $(select).attr("title") || "";
-        if (label) $(select).next(".select2").find(".select2-selection").attr({ "aria-label": label, title: label });
-      });
-    }
-  }
-
-  /**
-   * Re-runs SPA.js common Bootstrap wiring after this app changes translated attributes.
-   * @returns {void}
-   */
-  function refreshCommonWidgets() {
-    global.byCommon?.init?.();
+  /** Copy the translated native label to the visible Select2 control. */
+  function syncSelectLabel(select) {
+    const label = select.getAttribute("aria-label") || select.title;
+    if (label) $(select).next(".select2").find(".select2-selection").attr({ "aria-label": label, title: label });
   }
 
   // ===== PAGE CONTROLLER API =====
@@ -2933,7 +2792,6 @@
   Object.assign(fgc, {
     applyAutosavePreference,
     applyGameBackgroundFromState,
-    applyLanguage,
     autosaveOptions,
     autosaveForms,
     bindAutosave,
@@ -3006,8 +2864,6 @@
    * @returns {void}
    */
   function init(root = document) {
-    applyLanguage(root);
-    refreshCommonWidgets();
     bindSidebarActions(root);
     refreshCurrentYear();
     bindAutosaveToggles(root);
@@ -3053,8 +2909,9 @@
 
   // Language changes require dynamic Select2 labels and status icons to be rebuilt.
   $(document).on("byCommon:language", function () {
-    applyLanguage(document);
-    refreshCommonWidgets();
+    $("select.select2-hidden-accessible").each(function () {
+      syncSelectLabel(this);
+    });
     const form = $(EVENT_FORM)[0];
     if (form instanceof HTMLFormElement && currentState?.event) {
       fillEventForm(form, currentState.event);

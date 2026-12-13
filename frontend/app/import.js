@@ -19,7 +19,6 @@
   if (fgc.imports?.initialized) return;
 
   const {
-    applyLanguage,
     cloneJSON,
     countryFlagPath,
     countryLabel,
@@ -348,7 +347,6 @@
         </div>
       `
     );
-    applyLanguage(body[0]);
   }
 
   // ===== TOURNAMENT IMPORT =====

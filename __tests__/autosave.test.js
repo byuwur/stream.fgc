@@ -43,7 +43,12 @@ function runtime(app) {
     },
     go: { backend: { App: app } },
     location: { origin: "http://localhost", href: "http://localhost/frontend/" },
-    localStorage: {
+    bySPA: {
+      HOME_PATH: "http://localhost/frontend",
+      buildRequestURL: (path) => new URL(path, "http://localhost/frontend/").href
+    },
+    byCommon: { getLangString: (_, fallback) => fallback },
+    byStorage: {
       getItem() {
         return String(enabled);
       }

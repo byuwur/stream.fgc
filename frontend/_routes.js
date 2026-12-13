@@ -54,6 +54,4 @@
     [`/${ROUTE_BRACKET_EN}`]: { URI: `/brackets.html`, GET: { lang: "en" }, ...ROOT_COMPONENTS },
     [`/${ROUTE_BRACKET_JA}`]: { URI: `/brackets.html`, GET: { lang: "ja" }, ...ROOT_COMPONENTS }
   };
-
-  localStorage.setItem("ROUTES", JSON.stringify(bySPA.ROUTES));
 })(typeof window !== "undefined" ? window : this);

@@ -21,7 +21,6 @@
   const {
     applyAutosavePreference,
     applyGameBackgroundFromState,
-    applyLanguage,
     autosaveOptions,
     autosaveForms,
     bindAutosave,
@@ -31,6 +30,7 @@
     enhanceSelects,
     ensureCharacterCatalog,
     ensureGameCatalog,
+    escapeHtml,
     fileAsDataURL,
     flushAutosave,
     formControl,
@@ -49,6 +49,7 @@
     setPageEnabled,
     setPlayerReadyStatus,
     setPlayerStatus,
+    t,
     waitForBackend
   } = fgc;
   const { EMPTY_STATE_CLASS, PLAYER_PORTRAIT_MAX_MB } = fgc.constants;
@@ -90,7 +91,14 @@
     const rows = playerEntriesForEvent(fgc.currentState).map(function ([playerID, player]) {
       return playerCard(playerID, player);
     });
-    list.prop("innerHTML", rows.length ? rows.join("") : /* HTML */ `<div class="col-12"><div class="${EMPTY_STATE_CLASS}" data-i18n="players.empty">No players found.</div></div>`);
+    list.prop(
+      "innerHTML",
+      rows.length
+        ? rows.join("")
+        : /* HTML */ `
+            <div class="col-12"><div class="${EMPTY_STATE_CLASS}" data-i18n="players.empty">${escapeHtml(t("players.empty", "No players found."))}</div></div>
+          `
+    );
     list.find("[data-player-form]").each(function (_, form) {
       if (!(form instanceof HTMLFormElement)) return;
       bindPlayerForm(form, page);
@@ -104,7 +112,6 @@
     });
     enhanceSelects(list[0]);
     applyAutosavePreference();
-    applyLanguage(list[0]);
   }
 
   /**
