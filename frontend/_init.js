@@ -41,7 +41,7 @@
     byStorage.memory = Object.create(null);
     // Failed keys retain local authority until an explicit persistence operation succeeds.
     const localKeys = new Set();
-    byStorage.base = applicationURL.pathname.replace(/\/$/, "") || "/";
+    byStorage.base = applicationURL.pathname.slice(0, -1) || "/";
     byStorage.prefix = `bySPA:${byStorage.base}:`;
 
     /**
@@ -126,12 +126,13 @@
    * @return {string} Remaining path, or "." when the result is empty.
    */
   const dirname = (path) => {
-    return std_dir_separator(path).replace(/\/[^/]*$/, "") || ".";
+    const normalized = std_dir_separator(path);
+    const slash = normalized.lastIndexOf("/");
+    return (slash < 0 ? normalized : normalized.slice(0, slash)) || ".";
   };
 
-  // Check if we're on localhost for DEVbugging
-  const host = global.location.host || "";
-  const NOTENV_APP_ENV = /^(localhost|127\.0\.0\.1|\[::1\]|::1)(:\d+)?$/.test(host) ? "DEV" : "PROD";
+  // URL.hostname excludes the port and keeps brackets around IPv6 literals.
+  const NOTENV_APP_ENV = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(global.location.href).hostname) ? "DEV" : "PROD";
 
   /*
    * Initializes the path values that _init.php normally calculates from

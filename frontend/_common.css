@@ -5,12 +5,6 @@
  * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
  */
 
-html {
-  font-size: 16px;
-}
-body {
-  font-size: 1rem;
-}
 @font-face {
   font-family: "Michroma";
   src: url("../assets/michroma.ttf") format("truetype");
@@ -91,9 +85,6 @@ body {
   background-color: var(--light-color);
   color: var(--dark-color);
 }
-/* #bywr-accessibility {
-	top: 2.5% !important;
-} */
 /* ===== SPA SHELL ===== */
 .fgc-title {
   margin: 0;

@@ -9,6 +9,7 @@
 (function (global) {
   global.bySPA = global.bySPA || {};
   const bySPA = global.bySPA;
+  bySPA.APP_VERSION = "0.2.1"; // Matches Info.productVersion in wails.json.
 
   // ===== LOCALIZED ROUTE NAMES =====
   // URIs

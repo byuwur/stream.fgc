@@ -53,6 +53,12 @@ function loadInitializer(values = new Map()) {
 }
 
 // ===== INIT TESTS =====
+test("the sidebar reports the Wails product version", () => {
+  const window = {};
+  vm.runInNewContext(fs.readFileSync("frontend/_routes.js", "utf8"), { window });
+  assert.equal(window.bySPA.APP_VERSION, JSON.parse(fs.readFileSync("wails.json", "utf8")).Info.productVersion);
+});
+
 test("application initializer preserves per-key storage authority and migration", () => {
   const state = loadInitializer(
     new Map([
