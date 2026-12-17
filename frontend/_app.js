@@ -22,7 +22,8 @@
   const fgc = (global.StreamFGC = global.StreamFGC || {});
 
   // Source previews run under /frontend. Wails serves the same files at its root.
-  const assetRoot = /\/frontend\/?$/i.test(new URL(global.bySPA.HOME_PATH).pathname) ? ".." : "";
+  const home = new URL(global.bySPA.HOME_PATH).pathname.toLowerCase();
+  const assetRoot = home.endsWith("/frontend") || home.endsWith("/frontend/") ? ".." : "";
 
   /** Resolve a tournament asset outside the embedded frontend. */
   function externalURL(path) {
@@ -506,9 +507,8 @@
     // Normalize labels such as FT-3 and FT3 to the same numeric first-to limit.
     const normalized = String(value ?? "")
       .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .replace(/^ft/, "");
-    const parsed = Number(normalized);
+      .replace(/[^a-z0-9]/g, "");
+    const parsed = Number(normalized.startsWith("ft") ? normalized.slice(2) : normalized);
     if (!Number.isFinite(parsed) || parsed <= 0) return 0;
     return Math.floor(parsed);
   }
@@ -1847,19 +1847,23 @@
       <div class="d-flex gap-2 col-12 col-sm-6">
         <div class="flex-grow-1 overflow-hidden rounded border d-flex flex-column" data-match-image-frame>
           <img class="w-100 h-100 object-fit-cover" src="${escapeHtml(side === 1 ? character.portrait : playerImage)}" alt="${escapeHtml(side === 1 ? characterAlt : playerAlt)}" loading="lazy" data-fallback-image />
-          ${side === 1
-            ? /* HTML */ `
-                <span class="px-1 py-1 small fw-bold lh-sm text-center text-truncate" data-match-character-label>${escapeHtml(character.name)}</span>
-              `
-            : ""}
+          ${
+            side === 1
+              ? /* HTML */ `
+                  <span class="px-1 py-1 small fw-bold lh-sm text-center text-truncate" data-match-character-label>${escapeHtml(character.name)}</span>
+                `
+              : ""
+          }
         </div>
         <div class="flex-grow-1 overflow-hidden rounded border d-flex flex-column" data-match-image-frame>
           <img class="w-100 h-100 object-fit-cover" src="${escapeHtml(side === 1 ? playerImage : character.portrait)}" alt="${escapeHtml(side === 1 ? playerAlt : characterAlt)}" loading="lazy" data-fallback-image />
-          ${side === 1
-            ? ""
-            : /* HTML */ `
-                <span class="px-1 py-1 small fw-bold lh-sm text-center text-truncate" data-match-character-label>${escapeHtml(character.name)}</span>
-              `}
+          ${
+            side === 1
+              ? ""
+              : /* HTML */ `
+                  <span class="px-1 py-1 small fw-bold lh-sm text-center text-truncate" data-match-character-label>${escapeHtml(character.name)}</span>
+                `
+          }
         </div>
       </div>
     `;
@@ -1996,31 +2000,37 @@
         <div class="h-100 border rounded p-3" ${opacity} data-match-card${swapAttrs}>
           <div class="row g-3 align-items-stretch">
             <div class="col-12 d-flex flex-wrap gap-2 align-items-center justify-content-between">
-              ${side === 1
-                ? /* HTML */ `
-                    <p class="fgc-kicker m-0">${escapeHtml(side === 1 ? t("match.player_one", "Player 1") : t("match.player_two", "Player 2"))}</p>
-                  `
-                : /* HTML */ `
-                    <span class="fgc-title fw-bold fs-5">${escapeHtml(playerID)}</span>
-                  `}
-              ${side === 1
-                ? /* HTML */ `
-                    <span class="fgc-title fw-bold fs-5">${escapeHtml(playerID)}</span>
-                  `
-                : /* HTML */ `
-                    <p class="fgc-kicker m-0">${escapeHtml(side === 1 ? t("match.player_one", "Player 1") : t("match.player_two", "Player 2"))}</p>
-                  `}
+              ${
+                side === 1
+                  ? /* HTML */ `
+                      <p class="fgc-kicker m-0">${escapeHtml(side === 1 ? t("match.player_one", "Player 1") : t("match.player_two", "Player 2"))}</p>
+                    `
+                  : /* HTML */ `
+                      <span class="fgc-title fw-bold fs-5">${escapeHtml(playerID)}</span>
+                    `
+              }
+              ${
+                side === 1
+                  ? /* HTML */ `
+                      <span class="fgc-title fw-bold fs-5">${escapeHtml(playerID)}</span>
+                    `
+                  : /* HTML */ `
+                      <p class="fgc-kicker m-0">${escapeHtml(side === 1 ? t("match.player_one", "Player 1") : t("match.player_two", "Player 2"))}</p>
+                    `
+              }
             </div>
             ${side === 1 ? matchMediaHTML(participant, side) : ""}
             <div class="col-12 col-sm d-flex flex-column ${side === 1 ? "align-items-end" : "align-items-start"}">
               <h3 class="fgc-title fs-5 lh-sm m-0">${escapeHtml(name)}</h3>
               <p class="mt-2 mb-0 fw-bold text-truncate" style="color: var(--fgc-text-muted);">${escapeHtml(meta || "")}</p>
               ${country}
-              ${complete
-                ? /* HTML */ `
-                    <span class="fgc-title fs-4 mt-3">${score}</span>
-                  `
-                : scoreStepperHTML(score, { side, prefix: "score", limit: scoreLimit })}
+              ${
+                complete
+                  ? /* HTML */ `
+                      <span class="fgc-title fs-4 mt-3">${score}</span>
+                    `
+                  : scoreStepperHTML(score, { side, prefix: "score", limit: scoreLimit })
+              }
             </div>
             ${side === 1 ? "" : matchMediaHTML(participant, side)}
           </div>
@@ -2267,9 +2277,9 @@
    * @returns {void}
    */
   function bindCurrentMatch(panel) {
-    const bindingVersion = "score-swap-v1";
-    if (panel.dataset.bound === bindingVersion) return;
-    panel.dataset.bound = bindingVersion;
+    const BINDING_VERSION = "score-swap-v1";
+    if (panel.dataset.bound === BINDING_VERSION) return;
+    panel.dataset.bound = BINDING_VERSION;
 
     $(panel).on("click", function (event) {
       const target = event.target instanceof Element ? event.target : null;
@@ -2380,6 +2390,7 @@
    * @returns {boolean}
    */
   function isISO2Code(code) {
+    // Country flags use two uppercase ASCII letters.
     return /^[A-Z]{2}$/.test(String(code || ""));
   }
 

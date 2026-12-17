@@ -250,32 +250,38 @@
           ${flag} ${bracketParticipantMediaHTML(participant)}
           <span class="min-w-0 flex-grow-1">
             <span class="d-block fw-bold text-truncate">${escapeHtml(name)}</span>
-            ${team
-              ? /* HTML */ `
-                  <span class="d-block small text-truncate" style="color: var(--fgc-text-muted);">${escapeHtml(team)}</span>
-                `
-              : ""}
+            ${
+              team
+                ? /* HTML */ `
+                    <span class="d-block small text-truncate" style="color: var(--fgc-text-muted);">${escapeHtml(team)}</span>
+                  `
+                : ""
+            }
           </span>
-          ${reason && (winner || loser)
-            ? /* HTML */ `
-                <span class="badge rounded-pill border flex-shrink-0" data-bracket-reason="${escapeHtml(reasonKey)}">${escapeHtml(reason)}</span>
-              `
-            : ""}
+          ${
+            reason && (winner || loser)
+              ? /* HTML */ `
+                  <span class="badge rounded-pill border flex-shrink-0" data-bracket-reason="${escapeHtml(reasonKey)}">${escapeHtml(reason)}</span>
+                `
+              : ""
+          }
           <div class="d-flex flex-nowrap gap-1 align-items-center justify-content-end flex-shrink-0 ms-2" data-bracket-player-controls>
             ${scoreControl} ${actionControls}
-            ${swapAttrs && !controlsLocked
-              ? /* HTML */ `
-                  <button
-                    class="btn btn-outline-light btn-sm d-inline-flex align-items-center justify-content-center flex-shrink-0"
-                    type="button"
-                    data-bracket-seed-swap="${seed}"
-                    title="${escapeHtml(swapLabel)}"
-                    aria-label="${escapeHtml(swapLabel)}"
-                    style="width: 2rem; height: 2rem;">
-                    <i class="fas fa-exchange-alt" aria-hidden="true"></i>
-                  </button>
-                `
-              : ""}
+            ${
+              swapAttrs && !controlsLocked
+                ? /* HTML */ `
+                    <button
+                      class="btn btn-outline-light btn-sm d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                      type="button"
+                      data-bracket-seed-swap="${seed}"
+                      title="${escapeHtml(swapLabel)}"
+                      aria-label="${escapeHtml(swapLabel)}"
+                      style="width: 2rem; height: 2rem;">
+                      <i class="fas fa-exchange-alt" aria-hidden="true"></i>
+                    </button>
+                  `
+                : ""
+            }
           </div>
         </div>
       </div>
@@ -384,13 +390,15 @@
     return /* HTML */ `
       <div class="d-flex flex-wrap gap-2 mt-2">
         ${currentButton}
-        ${match?.winner_id || match?.state?.winner
-          ? /* HTML */ `
-              <button class="btn btn-outline-light btn-sm" type="button" data-bracket-action data-bracket-clear="${escapeHtml(match.id)}" title="${escapeHtml(clearTitle)}" aria-label="${escapeHtml(clearTitle)}">
-                ${escapeHtml(t("bracket.clear", "Clear"))}
-              </button>
-            `
-          : ""}
+        ${
+          match?.winner_id || match?.state?.winner
+            ? /* HTML */ `
+                <button class="btn btn-outline-light btn-sm" type="button" data-bracket-action data-bracket-clear="${escapeHtml(match.id)}" title="${escapeHtml(clearTitle)}" aria-label="${escapeHtml(clearTitle)}">
+                  ${escapeHtml(t("bracket.clear", "Clear"))}
+                </button>
+              `
+            : ""
+        }
       </div>
     `;
   }
@@ -750,9 +758,9 @@
    * @returns {void}
    */
   function bindBracketPage(page) {
-    const bindingVersion = "view-select2-v2";
-    if (page.dataset.bound === bindingVersion) return;
-    page.dataset.bound = bindingVersion;
+    const BINDING_VERSION = "view-select2-v2";
+    if (page.dataset.bound === BINDING_VERSION) return;
+    page.dataset.bound = BINDING_VERSION;
 
     page.addEventListener(
       "click",
