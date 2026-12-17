@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	externalPathModeAuto     = ""
-	externalPathModeDev      = "dev"
-	externalPathModePortable = "portable"
+	_EXTERNAL_PATH_MODE_AUTO     = ""
+	_EXTERNAL_PATH_MODE_DEV      = "dev"
+	_EXTERNAL_PATH_MODE_PORTABLE = "portable"
 )
 
 var externalPathMode = defaultExternalPathMode()
@@ -36,17 +36,17 @@ func configureExternalPaths(ctx context.Context) {
 	// Wails sets buildtype; direct Go runs fall back to auto-detection.
 	switch buildType {
 	case "production", "debug":
-		externalPathMode = externalPathModePortable
+		externalPathMode = _EXTERNAL_PATH_MODE_PORTABLE
 	case "dev":
-		externalPathMode = externalPathModeDev
+		externalPathMode = _EXTERNAL_PATH_MODE_DEV
 	default:
-		externalPathMode = externalPathModeAuto
+		externalPathMode = _EXTERNAL_PATH_MODE_AUTO
 	}
 }
 
 // ensureRuntimeFolders creates writable folders required by the controller and overlays.
 func ensureRuntimeFolders() {
-	for _, dirPath := range []string{dataDirPath, playerPortraitDirPath, assetDirPath, templatesDirPath, overlaysDirPath} {
+	for _, dirPath := range []string{_DATA_DIR_PATH, _PLAYER_PORTRAIT_DIR_PATH, _ASSET_DIR_PATH, _TEMPLATES_DIR_PATH, _OVERLAYS_DIR_PATH} {
 		// Folder creation is best-effort; individual reads/writes surface actionable errors later.
 		_ = os.MkdirAll(externalWriteDirPath(dirPath), 0755)
 	}
@@ -104,9 +104,9 @@ func externalBaseDirs() []string {
 // usePortableExternalPaths reports whether external files should live beside the executable.
 func usePortableExternalPaths() bool {
 	switch externalPathMode {
-	case externalPathModePortable:
+	case _EXTERNAL_PATH_MODE_PORTABLE:
 		return true
-	case externalPathModeDev:
+	case _EXTERNAL_PATH_MODE_DEV:
 		return false
 	default:
 		// Auto mode protects packaged exes from writing back into a source checkout.

@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-const integrationsJSONFile = "integrations.json"
+const _INTEGRATIONS_JSON_FILE = "integrations.json"
 
 // ImportIntegrations stores local API keys for external tournament providers.
 type ImportIntegrations struct {
@@ -50,7 +50,7 @@ func (a *App) SaveImportIntegrations(settings ImportIntegrations) (ImportIntegra
 
 // readImportIntegrations loads saved provider credentials, if the file exists.
 func readImportIntegrations() (ImportIntegrations, error) {
-	for _, filePath := range externalFilePaths(dataDirPath, integrationsJSONFile) {
+	for _, filePath := range externalFilePaths(_DATA_DIR_PATH, _INTEGRATIONS_JSON_FILE) {
 		data, err := os.ReadFile(filePath)
 		if err != nil {
 			continue
@@ -87,7 +87,7 @@ func writeImportIntegrations(settings ImportIntegrations) error {
 		return err
 	}
 
-	return replaceFile(externalWriteFilePath(dataDirPath, integrationsJSONFile), append(data, '\n'), 0600)
+	return replaceFile(externalWriteFilePath(_DATA_DIR_PATH, _INTEGRATIONS_JSON_FILE), append(data, '\n'), 0600)
 }
 
 // normalizeImportIntegrations trims tokens before they are returned or saved.

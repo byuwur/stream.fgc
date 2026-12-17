@@ -10,5 +10,5 @@ package backend
 
 // defaultExternalPathMode keeps hot-reload development using the project folders.
 func defaultExternalPathMode() string {
-	return externalPathModeDev
+	return _EXTERNAL_PATH_MODE_DEV
 }

@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	tournamentAssetMaxBytes = 20 * 1024 * 1024
+	_TOURNAMENT_ASSET_MAX_BYTES = 20 * 1024 * 1024
 )
 
 // ===== EVENT ASSET API =====
@@ -51,7 +51,7 @@ func (a *App) saveTournamentAsset(key string, imageData string) (string, error) 
 	}
 
 	// Reuse the browser data-URL decoder used by player portraits; validation follows here.
-	rawImage, err := decodeImageData(imageData, tournamentAssetMaxBytes)
+	rawImage, err := decodeImageData(imageData, _TOURNAMENT_ASSET_MAX_BYTES)
 	if err != nil {
 		return "", err
 	}
@@ -119,7 +119,7 @@ func tournamentAssetFileName(key string) (string, error) {
 
 // tournamentAssetWritePath chooses where a tournament asset should be written.
 func tournamentAssetWritePath(fileName string) string {
-	return externalWriteFilePath(playerPortraitDirPath, fileName)
+	return externalWriteFilePath(_PLAYER_PORTRAIT_DIR_PATH, fileName)
 }
 
 // tournamentAssetURL returns the Wails/Apache URL used by previews and overlays.

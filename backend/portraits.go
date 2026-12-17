@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	playerPortraitDirPath  = "players"
-	playerPortraitMaxBytes = 10 * 1024 * 1024
+	_PLAYER_PORTRAIT_DIR_PATH  = "players"
+	_PLAYER_PORTRAIT_MAX_BYTES = 10 * 1024 * 1024
 )
 
 // ===== PORTRAIT API =====
@@ -85,7 +85,7 @@ func (a *App) RemovePlayerPortrait(playerID string) (string, error) {
 
 // decodePlayerPortraitData accepts plain base64 or a browser data URL.
 func decodePlayerPortraitData(imageData string) ([]byte, error) {
-	return decodeImageData(imageData, playerPortraitMaxBytes)
+	return decodeImageData(imageData, _PLAYER_PORTRAIT_MAX_BYTES)
 }
 
 // decodeImageData bounds encoded input before allocating decoded image bytes.
@@ -166,12 +166,12 @@ func cleanPlayerPortraitKey(playerID string) (string, error) {
 
 // playerPortraitWritePath chooses the first existing portrait directory.
 func playerPortraitWritePath(playerKey string) string {
-	return externalWriteFilePath(playerPortraitDirPath, playerKey+".png")
+	return externalWriteFilePath(_PLAYER_PORTRAIT_DIR_PATH, playerKey+".png")
 }
 
 // playerPortraitDirs lists portrait folders for dev, built exe, and portable layouts.
 func playerPortraitDirs() []string {
-	return externalDirPaths(playerPortraitDirPath)
+	return externalDirPaths(_PLAYER_PORTRAIT_DIR_PATH)
 }
 
 // playerPortraitURL returns the asset-server URL used by the frontend preview.

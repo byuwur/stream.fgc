@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	assetDirPath       = "assets"
-	assetFallbackImage = "nopic.png"
+	_ASSET_DIR_PATH       = "assets"
+	_ASSET_FALLBACK_IMAGE = "nopic.png"
 )
 
 // GameAsset describes one game option shown in the event editor.
@@ -76,7 +76,7 @@ func (a *App) ListGames() ([]GameAsset, error) {
 		// Game folders use fixed asset names so new games can be added with JSON + files only.
 		logo := path.Join(entry.Key, "_logo.png")
 		if !a.assetFileExists(logo) {
-			logo = assetFallbackImage
+			logo = _ASSET_FALLBACK_IMAGE
 		}
 
 		background := path.Join(entry.Key, "_bg.jpg")
@@ -114,7 +114,7 @@ func (a *App) ListCharacters(game string) ([]CharacterAsset, error) {
 		// Character values saved in tournament.json stay as keys; images are derived at render time.
 		portrait := path.Join(gameKey, "portraits", entry.Key+".png")
 		if !a.assetFileExists(portrait) {
-			portrait = assetFallbackImage
+			portrait = _ASSET_FALLBACK_IMAGE
 		}
 
 		characters = append(characters, CharacterAsset{
@@ -256,7 +256,7 @@ func (a *App) assetFileExists(rel string) bool {
 
 // assetDiskPaths lists the allowed asset lookup locations for dev and release.
 func assetDiskPaths(cleanRel string) []string {
-	return externalFilePaths(assetDirPath, cleanRel)
+	return externalFilePaths(_ASSET_DIR_PATH, cleanRel)
 }
 
 // ===== CATALOG DECODING =====
@@ -337,7 +337,7 @@ func normalizeAssetName(value string) string {
 func assetURL(rel string) string {
 	cleanRel, err := cleanAssetRel(rel)
 	if err != nil {
-		cleanRel = assetFallbackImage
+		cleanRel = _ASSET_FALLBACK_IMAGE
 	}
 	return "/assets/" + cleanRel
 }

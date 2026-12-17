@@ -428,7 +428,7 @@ func (a *App) ResolveMatch(matchID string) (ResolvedMatch, error) {
 
 // ListCountryCodes returns ISO2 codes backed by assets/flags.
 func (a *App) ListCountryCodes() ([]string, error) {
-	for _, dirPath := range externalFilePaths(assetDirPath, "flags") {
+	for _, dirPath := range externalFilePaths(_ASSET_DIR_PATH, "flags") {
 		codes, err := listISO2SVGCodes(dirPath)
 		if err == nil {
 			return codes, nil

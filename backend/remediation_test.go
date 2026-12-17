@@ -53,7 +53,7 @@ func tournamentTestApp(t *testing.T) *App {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	sizes, err := os.ReadFile(externalFilePaths(assetDirPath, "sizes.json")[0])
+	sizes, err := os.ReadFile(externalFilePaths(_ASSET_DIR_PATH, "sizes.json")[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func tournamentTestApp(t *testing.T) *App {
 		t.Fatal(err)
 	}
 	oldMode := externalPathMode
-	externalPathMode = externalPathModeDev
+	externalPathMode = _EXTERNAL_PATH_MODE_DEV
 	t.Cleanup(func() { externalPathMode = oldMode })
 	if err := os.MkdirAll("templates", 0755); err != nil {
 		t.Fatal(err)

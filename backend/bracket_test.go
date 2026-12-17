@@ -37,7 +37,7 @@ func TestApplyByeAdvancement(t *testing.T) {
 
 	applyByeAdvancement(&state, template)
 	result := state.Matches["A"]
-	if result.Winner != "1" || result.Loser != "2" || result.Reason != matchReasonBye {
+	if result.Winner != "1" || result.Loser != "2" || result.Reason != _MATCH_REASON_BYE {
 		t.Fatalf("unexpected BYE result: %#v", result)
 	}
 }

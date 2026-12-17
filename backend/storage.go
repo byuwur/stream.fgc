@@ -15,10 +15,10 @@ import (
 )
 
 const (
-	dataDirPath                   = "data"
-	templatesDirPath              = "templates"
-	tournamentJSONFile            = "tournament.json"
-	defaultTournamentTemplateFile = "default.json"
+	_DATA_DIR_PATH                    = "data"
+	_TEMPLATES_DIR_PATH               = "templates"
+	_TOURNAMENT_JSON_FILE             = "tournament.json"
+	_DEFAULT_TOURNAMENT_TEMPLATE_FILE = "default.json"
 )
 
 // ===== STATE LOADING =====
@@ -47,12 +47,12 @@ func loadTournamentState(readState func() (TournamentState, error), writeState f
 
 // readTournamentState reads the live tournament JSON used by the UI and OBS.
 func readTournamentState() (TournamentState, error) {
-	return readTournamentStateFileCandidates(externalFilePaths(dataDirPath, tournamentJSONFile))
+	return readTournamentStateFileCandidates(externalFilePaths(_DATA_DIR_PATH, _TOURNAMENT_JSON_FILE))
 }
 
 // readDefaultTournamentState reads the editable starter state from templates/default.json.
 func readDefaultTournamentState() (TournamentState, error) {
-	return readTournamentStateFileCandidates(externalFilePaths(templatesDirPath, defaultTournamentTemplateFile))
+	return readTournamentStateFileCandidates(externalFilePaths(_TEMPLATES_DIR_PATH, _DEFAULT_TOURNAMENT_TEMPLATE_FILE))
 }
 
 // readTournamentStateFileCandidates loads the first available state file from lookup paths.
@@ -90,7 +90,7 @@ func readTournamentStateFile(path string) (TournamentState, error) {
 
 // writeTournamentState atomically replaces data/tournament.json with stable formatting.
 func writeTournamentState(state TournamentState) error {
-	return writeTournamentStateFile(externalWriteFilePath(dataDirPath, tournamentJSONFile), state)
+	return writeTournamentStateFile(externalWriteFilePath(_DATA_DIR_PATH, _TOURNAMENT_JSON_FILE), state)
 }
 
 // writeTournamentStateFile writes a complete temporary file before replacing the live JSON.
@@ -147,7 +147,7 @@ func defaultTournamentState() TournamentState {
 	return TournamentState{
 		Version: 1,
 		Event: EventInfo{
-			Name: templateMissingMessage(defaultTournamentTemplateFile),
+			Name: templateMissingMessage(_DEFAULT_TOURNAMENT_TEMPLATE_FILE),
 		},
 		Current: "A",
 		Players: map[string]Player{},

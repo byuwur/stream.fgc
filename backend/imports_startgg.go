@@ -21,9 +21,9 @@ import (
 )
 
 const (
-	startGGGraphQLEndpoint = "https://api.start.gg/gql/alpha"
-	importHTTPTimeout      = 30 * time.Second
-	startGGImportQuery     = `
+	_START_GG_GRAPHQL_ENDPOINT = "https://api.start.gg/gql/alpha"
+	_IMPORT_HTTP_TIMEOUT       = 30 * time.Second
+	_START_GG_IMPORT_QUERY     = `
 query StreamFGCImport($slug: String!) {
   event(slug: $slug) {
     id
@@ -294,15 +294,15 @@ func startGGAPIToken(app *App) string {
 // fetchStartGGEvent sends the GraphQL request used by the import preview.
 func fetchStartGGEvent(slug string, token string) (startGGEvent, error) {
 	body, err := json.Marshal(startGGGraphQLRequest{
-		Query:     startGGImportQuery,
+		Query:     _START_GG_IMPORT_QUERY,
 		Variables: map[string]string{"slug": slug},
 	})
 	if err != nil {
 		return startGGEvent{}, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), importHTTPTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), _IMPORT_HTTP_TIMEOUT)
 	defer cancel()
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, startGGGraphQLEndpoint, bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, _START_GG_GRAPHQL_ENDPOINT, bytes.NewReader(body))
 	if err != nil {
 		return startGGEvent{}, err
 	}
@@ -315,12 +315,12 @@ func fetchStartGGEvent(slug string, token string) (startGGEvent, error) {
 		return startGGEvent{}, err
 	}
 	defer response.Body.Close()
-	const maxResponseBytes = 8 * 1024 * 1024
-	data, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
+	const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+	data, err := io.ReadAll(io.LimitReader(response.Body, MAX_RESPONSE_BYTES+1))
 	if err != nil {
 		return startGGEvent{}, err
 	}
-	if len(data) > maxResponseBytes {
+	if len(data) > MAX_RESPONSE_BYTES {
 		return startGGEvent{}, fmt.Errorf("start.gg preview response exceeds 8 MiB")
 	}
 

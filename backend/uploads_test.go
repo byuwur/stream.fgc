@@ -60,7 +60,7 @@ func TestImagePreflight(t *testing.T) {
 			t.Fatalf("within-budget header should reach full decoder: %v", err)
 		}
 	}
-	for _, data := range []string{"!!!", "data:image/png,abc", strings.Repeat("A", base64.StdEncoding.EncodedLen(playerPortraitMaxBytes)+257)} {
+	for _, data := range []string{"!!!", "data:image/png,abc", strings.Repeat("A", base64.StdEncoding.EncodedLen(_PLAYER_PORTRAIT_MAX_BYTES)+257)} {
 		if _, err := decodePlayerPortraitData(data); err == nil {
 			t.Fatal("accepted malformed or excessive base64")
 		}
@@ -216,7 +216,7 @@ func TestCredentialReplacement(t *testing.T) {
 			t.Fatal("credential replacement did not persist", err)
 		}
 	}
-	info, err := os.Stat(filepath.Join("data", integrationsJSONFile))
+	info, err := os.Stat(filepath.Join("data", _INTEGRATIONS_JSON_FILE))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -38,7 +38,7 @@ func TestBoundedStartGGPreview(t *testing.T) {
 		calls := 0
 		http.DefaultClient = &http.Client{Transport: importTestTransport(func(request *http.Request) (*http.Response, error) {
 			calls++
-			if request.URL.String() != startGGGraphQLEndpoint {
+			if request.URL.String() != _START_GG_GRAPHQL_ENDPOINT {
 				t.Fatal("credential destination changed")
 			}
 			data, err := io.ReadAll(request.Body)
@@ -72,11 +72,11 @@ func TestBoundedStartGGPreview(t *testing.T) {
 	}
 }
 
-const blinkRespawnStartGGURL = "https://www.start.gg/tournament/blink-respawn-2026/event/street-fighter-6-capcom-pro-tour-offline-premier-event/overview"
+const _BLINK_RESPAWN_START_GG_URL = "https://www.start.gg/tournament/blink-respawn-2026/event/street-fighter-6-capcom-pro-tour-offline-premier-event/overview"
 
 // TestStartGGEventSlug verifies overview URLs resolve to the GraphQL event slug.
 func TestStartGGEventSlug(t *testing.T) {
-	parsed, err := url.Parse(blinkRespawnStartGGURL)
+	parsed, err := url.Parse(_BLINK_RESPAWN_START_GG_URL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestStartGGLivePreview(t *testing.T) {
 		t.Skip("set STREAM_FGC_STARTGG_LIVE_TEST=1 to run the live start.gg import test")
 	}
 
-	preview, err := NewApp().PreviewTournamentImport(blinkRespawnStartGGURL)
+	preview, err := NewApp().PreviewTournamentImport(_BLINK_RESPAWN_START_GG_URL)
 	if err != nil {
 		t.Fatalf("preview official start.gg event: %v", err)
 	}

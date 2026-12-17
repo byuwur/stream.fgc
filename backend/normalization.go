@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	currentTournamentVersion = 1
-	defaultTournamentSize    = 8
+	_CURRENT_TOURNAMENT_VERSION = 1
+	_DEFAULT_TOURNAMENT_SIZE    = 8
 )
 
 // ===== STATE NORMALIZATION =====
@@ -39,7 +39,7 @@ func normalizeTournamentState(state TournamentState) TournamentState {
 		state.Players = map[string]Player{}
 	}
 	// A missing or edited size catalog must not trim an existing roster on the next save.
-	if slices.Contains(allowedSizes, state.Event.Size) || state.Event.Size == defaultTournamentSize {
+	if slices.Contains(allowedSizes, state.Event.Size) || state.Event.Size == _DEFAULT_TOURNAMENT_SIZE {
 		trimPlayerSlots(state.Players, state.Event.Size)
 		ensurePlayerSlots(state.Players, state.Event.Size)
 		normalizeBracketSeedAssignments(&state)
@@ -65,7 +65,7 @@ func migrateTournamentState(state TournamentState) TournamentState {
 		}
 		state.Bracket.Matches = nil
 	}
-	state.Version = currentTournamentVersion
+	state.Version = _CURRENT_TOURNAMENT_VERSION
 	return state
 }
 
@@ -212,14 +212,14 @@ func validateTournamentResize(current, requested int) error {
 // fallbackTournamentSize prefers 8, then the first configured size.
 func fallbackTournamentSize(allowed []int) int {
 	for _, size := range allowed {
-		if size == defaultTournamentSize {
-			return defaultTournamentSize
+		if size == _DEFAULT_TOURNAMENT_SIZE {
+			return _DEFAULT_TOURNAMENT_SIZE
 		}
 	}
 	if len(allowed) > 0 {
 		return allowed[0]
 	}
-	return defaultTournamentSize
+	return _DEFAULT_TOURNAMENT_SIZE
 }
 
 // configuredTournamentSizes reads assets/sizes.json and leaves the select empty when missing.

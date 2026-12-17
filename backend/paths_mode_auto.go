@@ -10,5 +10,5 @@ package backend
 
 // defaultExternalPathMode lets tests and direct Go runs infer the safest external folder root.
 func defaultExternalPathMode() string {
-	return externalPathModeAuto
+	return _EXTERNAL_PATH_MODE_AUTO
 }

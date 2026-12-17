@@ -10,5 +10,5 @@ package backend
 
 // defaultExternalPathMode keeps release and debug binaries portable by default.
 func defaultExternalPathMode() string {
-	return externalPathModePortable
+	return _EXTERNAL_PATH_MODE_PORTABLE
 }

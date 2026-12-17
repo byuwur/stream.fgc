@@ -66,7 +66,7 @@ func TestMigrateTournamentState(t *testing.T) {
 		Event:   EventInfo{Format: "round_robin"},
 		Bracket: BracketSettings{Matches: map[string]MatchState{"A": {Winner: "1"}}},
 	})
-	if state.Version != currentTournamentVersion || state.Event.Format != "robin" {
+	if state.Version != _CURRENT_TOURNAMENT_VERSION || state.Event.Format != "robin" {
 		t.Fatalf("migration did not normalize version/format: %#v", state)
 	}
 	if state.Matches["A"].Winner != "1" || state.Bracket.Matches != nil {

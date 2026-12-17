@@ -60,7 +60,7 @@ func TestLoadTournamentStateCreatesOnlyMissingFiles(t *testing.T) {
 // TestWriteTournamentStateFile verifies atomic writes leave one complete JSON document and no temp file.
 func TestWriteTournamentStateFile(t *testing.T) {
 	dirPath := t.TempDir()
-	filePath := filepath.Join(dirPath, tournamentJSONFile)
+	filePath := filepath.Join(dirPath, _TOURNAMENT_JSON_FILE)
 	want := defaultTournamentState()
 	want.Event.Name = "First Write"
 	if err := writeTournamentStateFile(filePath, want); err != nil {

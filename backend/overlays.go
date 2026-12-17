@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	overlaysDirPath = "overlays"
+	_OVERLAYS_DIR_PATH = "overlays"
 )
 
 // ===== OVERLAY FOLDER API =====
@@ -37,7 +37,7 @@ func (a *App) ShowOverlaysFolder() (string, error) {
 
 // overlaysFolderPath resolves the overlays directory from the current app working directory.
 func overlaysFolderPath() (string, error) {
-	return filepath.Abs(externalWriteDirPath(overlaysDirPath))
+	return filepath.Abs(externalWriteDirPath(_OVERLAYS_DIR_PATH))
 }
 
 // ===== PLATFORM INTEGRATION =====

@@ -15,24 +15,24 @@ import (
 )
 
 const (
-	bracketViewAll     = "all"
-	bracketViewWinners = "winners"
-	bracketViewLosers  = "losers"
-	bracketViewFinals  = "finals"
-	bracketViewTop8    = "top8"
+	_BRACKET_VIEW_ALL     = "all"
+	_BRACKET_VIEW_WINNERS = "winners"
+	_BRACKET_VIEW_LOSERS  = "losers"
+	_BRACKET_VIEW_FINALS  = "finals"
+	_BRACKET_VIEW_TOP8    = "top8"
 
-	participantStatusPlayer  = "player"
-	participantStatusTBD     = "tbd"
-	participantStatusBye     = "bye"
-	participantStatusPending = "pending"
+	_PARTICIPANT_STATUS_PLAYER  = "player"
+	_PARTICIPANT_STATUS_TBD     = "tbd"
+	_PARTICIPANT_STATUS_BYE     = "bye"
+	_PARTICIPANT_STATUS_PENDING = "pending"
 
-	matchStatusPending  = "pending"
-	matchStatusReady    = "ready"
-	matchStatusComplete = "complete"
-	matchStatusBye      = "bye"
+	_MATCH_STATUS_PENDING  = "pending"
+	_MATCH_STATUS_READY    = "ready"
+	_MATCH_STATUS_COMPLETE = "complete"
+	_MATCH_STATUS_BYE      = "bye"
 
-	matchReasonBye = "bye"
-	matchReasonDQ  = "dq"
+	_MATCH_REASON_BYE = "bye"
+	_MATCH_REASON_DQ  = "dq"
 )
 
 // BracketProjection is the resolved bracket document shared by admin and overlays.
@@ -252,9 +252,9 @@ func bracketMatchView(matchID string, templateMatch TemplateMatch, state Tournam
 			matchState.Loser = player1.PlayerID
 		}
 	}
-	if matchState.Winner != "" && matchState.Reason == "" && (player1.Status == participantStatusBye || player2.Status == participantStatusBye) {
+	if matchState.Winner != "" && matchState.Reason == "" && (player1.Status == _PARTICIPANT_STATUS_BYE || player2.Status == _PARTICIPANT_STATUS_BYE) {
 		// BYE matches should explain why the other side advanced in admin and overlays.
-		matchState.Reason = matchReasonBye
+		matchState.Reason = _MATCH_REASON_BYE
 	}
 	group := bracketMatchGroup(templateMatch)
 	round := bracketMatchRound(templateMatch, group)
@@ -275,7 +275,7 @@ func bracketMatchView(matchID string, templateMatch TemplateMatch, state Tournam
 		Player2:   player2,
 		State:     matchState,
 		Status:    status,
-		CanPlay:   status == matchStatusReady,
+		CanPlay:   status == _MATCH_STATUS_READY,
 		CanDecide: canDecideWinner(player1) && canDecideWinner(player2),
 		WinnerID:  matchState.Winner,
 		LoserID:   matchState.Loser,
@@ -285,20 +285,20 @@ func bracketMatchView(matchID string, templateMatch TemplateMatch, state Tournam
 // bracketMatchStatus reports whether a match is pending, playable, complete, or BYE-driven.
 func bracketMatchStatus(player1 ResolvedParticipant, player2 ResolvedParticipant, state MatchState) string {
 	if state.Winner != "" {
-		return matchStatusComplete
+		return _MATCH_STATUS_COMPLETE
 	}
-	if player1.Status == participantStatusBye || player2.Status == participantStatusBye {
-		return matchStatusBye
+	if player1.Status == _PARTICIPANT_STATUS_BYE || player2.Status == _PARTICIPANT_STATUS_BYE {
+		return _MATCH_STATUS_BYE
 	}
 	if canDecideWinner(player1) && canDecideWinner(player2) {
-		return matchStatusReady
+		return _MATCH_STATUS_READY
 	}
-	return matchStatusPending
+	return _MATCH_STATUS_PENDING
 }
 
 // canDecideWinner checks whether a participant is a real resolved player.
 func canDecideWinner(participant ResolvedParticipant) bool {
-	return participant.Resolved && participant.Status == participantStatusPlayer && participant.PlayerID != ""
+	return participant.Resolved && participant.Status == _PARTICIPANT_STATUS_PLAYER && participant.PlayerID != ""
 }
 
 // winnerLoserIDs validates a requested winner and returns the paired winner/loser IDs.
@@ -354,10 +354,10 @@ func applyByeAdvancement(state *TournamentState, template BracketTemplate) {
 			winnerID := ""
 			loserID := ""
 			switch {
-			case player1.Status == participantStatusBye && canDecideWinner(player2):
+			case player1.Status == _PARTICIPANT_STATUS_BYE && canDecideWinner(player2):
 				winnerID = player2.PlayerID
 				loserID = player1.PlayerID
-			case player2.Status == participantStatusBye && canDecideWinner(player1):
+			case player2.Status == _PARTICIPANT_STATUS_BYE && canDecideWinner(player1):
 				winnerID = player1.PlayerID
 				loserID = player2.PlayerID
 			default:
@@ -366,7 +366,7 @@ func applyByeAdvancement(state *TournamentState, template BracketTemplate) {
 
 			matchState.Winner = winnerID
 			matchState.Loser = loserID
-			matchState.Reason = matchReasonBye
+			matchState.Reason = _MATCH_REASON_BYE
 			state.Matches[matchID] = matchState
 			changed = true
 		}
@@ -400,7 +400,7 @@ func rejectRecordedDescendants(state TournamentState, template BracketTemplate, 
 
 // recordedMatchHistory excludes generated setup BYEs but includes any recorded score.
 func recordedMatchHistory(match MatchState) bool {
-	return match.Player1Score != 0 || match.Player2Score != 0 || (match.Reason != matchReasonBye && (match.Winner != "" || match.Loser != ""))
+	return match.Player1Score != 0 || match.Player2Score != 0 || (match.Reason != _MATCH_REASON_BYE && (match.Winner != "" || match.Loser != ""))
 }
 
 // bracketHasRecordedHistory protects topology changes even when template IDs are reused.
@@ -416,10 +416,10 @@ func bracketHasRecordedHistory(state TournamentState) bool {
 // normalizeMatchReason converts UI/backend aliases into persisted result reason keys.
 func normalizeMatchReason(reason string) string {
 	switch strings.ToLower(strings.TrimSpace(reason)) {
-	case matchReasonBye:
-		return matchReasonBye
-	case matchReasonDQ, "disqualification", "disqualified":
-		return matchReasonDQ
+	case _MATCH_REASON_BYE:
+		return _MATCH_REASON_BYE
+	case _MATCH_REASON_DQ, "disqualification", "disqualified":
+		return _MATCH_REASON_DQ
 	default:
 		return ""
 	}
@@ -428,7 +428,7 @@ func normalizeMatchReason(reason string) string {
 // clearSetupMatchResults removes auto-generated BYE results before recalculating setup state.
 func clearSetupMatchResults(state *TournamentState) {
 	for matchID, matchState := range state.Matches {
-		if matchState.Reason != matchReasonBye {
+		if matchState.Reason != _MATCH_REASON_BYE {
 			continue
 		}
 		matchState.Winner = ""
@@ -454,11 +454,11 @@ func hasBracketStarted(state TournamentState, template BracketTemplate) bool {
 		}
 		player1 := resolveParticipant(templateMatch.Player1, state)
 		player2 := resolveParticipant(templateMatch.Player2, state)
-		if player1.Status == participantStatusBye || player2.Status == participantStatusBye {
+		if player1.Status == _PARTICIPANT_STATUS_BYE || player2.Status == _PARTICIPANT_STATUS_BYE {
 			// Auto-advanced setup BYEs should not block reset/randomize before play starts.
 			continue
 		}
-		if matchState.Reason == matchReasonBye {
+		if matchState.Reason == _MATCH_REASON_BYE {
 			continue
 		}
 		return true
@@ -479,7 +479,7 @@ func firstTemplateMatchID(template BracketTemplate) string {
 
 // selectedBracketView chooses the requested, stored, or default overlay/admin view.
 func selectedBracketView(requested string, stored string, format string) string {
-	for _, candidate := range []string{requested, stored, bracketViewAll} {
+	for _, candidate := range []string{requested, stored, _BRACKET_VIEW_ALL} {
 		if strings.TrimSpace(candidate) == "" {
 			continue
 		}
@@ -490,38 +490,38 @@ func selectedBracketView(requested string, stored string, format string) string 
 			}
 		}
 	}
-	return bracketViewAll
+	return _BRACKET_VIEW_ALL
 }
 
 // normalizeBracketViewKey accepts friendly aliases for the supported bracket view keys.
 func normalizeBracketViewKey(view string) string {
 	switch strings.ToLower(strings.TrimSpace(view)) {
-	case bracketViewWinners, "winner", "upper":
-		return bracketViewWinners
-	case bracketViewLosers, "loser", "lower":
-		return bracketViewLosers
-	case bracketViewFinals, "final", "grand_finals", "grand":
-		return bracketViewFinals
-	case bracketViewTop8, "top", "top_8", "top-8":
-		return bracketViewTop8
+	case _BRACKET_VIEW_WINNERS, "winner", "upper":
+		return _BRACKET_VIEW_WINNERS
+	case _BRACKET_VIEW_LOSERS, "loser", "lower":
+		return _BRACKET_VIEW_LOSERS
+	case _BRACKET_VIEW_FINALS, "final", "grand_finals", "grand":
+		return _BRACKET_VIEW_FINALS
+	case _BRACKET_VIEW_TOP8, "top", "top_8", "top-8":
+		return _BRACKET_VIEW_TOP8
 	default:
-		return bracketViewAll
+		return _BRACKET_VIEW_ALL
 	}
 }
 
 // bracketViewOptions returns the views available for the selected bracket format.
 func bracketViewOptions(format string) []BracketViewOption {
 	normalized := strings.ToLower(strings.TrimSpace(format))
-	options := []BracketViewOption{{Key: bracketViewAll, Name: "Full bracket"}}
-	options = append(options, BracketViewOption{Key: bracketViewTop8, Name: "Top 8"})
+	options := []BracketViewOption{{Key: _BRACKET_VIEW_ALL, Name: "Full bracket"}}
+	options = append(options, BracketViewOption{Key: _BRACKET_VIEW_TOP8, Name: "Top 8"})
 	if strings.Contains(normalized, "double") {
 		options = append(options,
-			BracketViewOption{Key: bracketViewWinners, Name: "Winners bracket"},
-			BracketViewOption{Key: bracketViewLosers, Name: "Losers bracket"},
+			BracketViewOption{Key: _BRACKET_VIEW_WINNERS, Name: "Winners bracket"},
+			BracketViewOption{Key: _BRACKET_VIEW_LOSERS, Name: "Losers bracket"},
 		)
 	}
 	if strings.Contains(normalized, "single") || strings.Contains(normalized, "double") {
-		options = append(options, BracketViewOption{Key: bracketViewFinals, Name: "Finals"})
+		options = append(options, BracketViewOption{Key: _BRACKET_VIEW_FINALS, Name: "Finals"})
 	}
 	return options
 }
@@ -529,13 +529,13 @@ func bracketViewOptions(format string) []BracketViewOption {
 // bracketViewAllows checks whether a bracket group belongs in a requested view.
 func bracketViewAllows(view string, match BracketMatchView, template BracketTemplate) bool {
 	switch view {
-	case bracketViewWinners:
-		return match.Group == bracketViewWinners
-	case bracketViewLosers:
-		return match.Group == bracketViewLosers
-	case bracketViewFinals:
-		return match.Group == bracketViewFinals
-	case bracketViewTop8:
+	case _BRACKET_VIEW_WINNERS:
+		return match.Group == _BRACKET_VIEW_WINNERS
+	case _BRACKET_VIEW_LOSERS:
+		return match.Group == _BRACKET_VIEW_LOSERS
+	case _BRACKET_VIEW_FINALS:
+		return match.Group == _BRACKET_VIEW_FINALS
+	case _BRACKET_VIEW_TOP8:
 		return bracketMatchInTop8(match, template)
 	default:
 		return true
@@ -550,11 +550,11 @@ func bracketMatchInTop8(match BracketMatchView, template BracketTemplate) bool {
 
 	round := strings.ToLower(match.Round)
 	switch match.Group {
-	case bracketViewFinals:
+	case _BRACKET_VIEW_FINALS:
 		return true
-	case bracketViewWinners:
+	case _BRACKET_VIEW_WINNERS:
 		return strings.Contains(round, "quarter") || strings.Contains(round, "semi") || strings.Contains(round, "final")
-	case bracketViewLosers:
+	case _BRACKET_VIEW_LOSERS:
 		if strings.Contains(round, "final") {
 			return true
 		}
@@ -570,10 +570,10 @@ func bracketMatchInTop8(match BracketMatchView, template BracketTemplate) bool {
 func top8LosersRoundStart(template BracketTemplate) int {
 	maxRound := 0
 	for _, match := range template.Matches {
-		if bracketMatchGroup(match) != bracketViewLosers {
+		if bracketMatchGroup(match) != _BRACKET_VIEW_LOSERS {
 			continue
 		}
-		roundNumber, ok := bracketRoundNumber(bracketMatchRound(match, bracketViewLosers))
+		roundNumber, ok := bracketRoundNumber(bracketMatchRound(match, _BRACKET_VIEW_LOSERS))
 		if ok && roundNumber > maxRound {
 			maxRound = roundNumber
 		}
@@ -599,11 +599,11 @@ func bracketRoundNumber(round string) (int, bool) {
 // bracketGroupName converts internal group keys into operator-facing labels.
 func bracketGroupName(group string) string {
 	switch group {
-	case bracketViewWinners:
+	case _BRACKET_VIEW_WINNERS:
 		return "Winners"
-	case bracketViewLosers:
+	case _BRACKET_VIEW_LOSERS:
 		return "Losers"
-	case bracketViewFinals:
+	case _BRACKET_VIEW_FINALS:
 		return "Finals"
 	case "robin":
 		return "Round Robin"
@@ -619,11 +619,11 @@ func bracketGroupName(group string) string {
 // bracketGroupSort keeps winners, losers, and finals in a stable visual order.
 func bracketGroupSort(group string) int {
 	switch group {
-	case bracketViewWinners:
+	case _BRACKET_VIEW_WINNERS:
 		return 10
-	case bracketViewLosers:
+	case _BRACKET_VIEW_LOSERS:
 		return 20
-	case bracketViewFinals:
+	case _BRACKET_VIEW_FINALS:
 		return 30
 	default:
 		return 40
@@ -635,12 +635,12 @@ func bracketMatchGroup(match TemplateMatch) string {
 	if match.Group != "" {
 		// Prefer explicit template groups; name sniffing is only a compatibility fallback.
 		switch normalizeBracketViewKey(match.Group) {
-		case bracketViewWinners:
-			return bracketViewWinners
-		case bracketViewLosers:
-			return bracketViewLosers
-		case bracketViewFinals:
-			return bracketViewFinals
+		case _BRACKET_VIEW_WINNERS:
+			return _BRACKET_VIEW_WINNERS
+		case _BRACKET_VIEW_LOSERS:
+			return _BRACKET_VIEW_LOSERS
+		case _BRACKET_VIEW_FINALS:
+			return _BRACKET_VIEW_FINALS
 		default:
 			key := normalizeAssetName(match.Group)
 			if key != "" {
@@ -651,20 +651,20 @@ func bracketMatchGroup(match TemplateMatch) string {
 	name := strings.ToLower(match.Name)
 	switch {
 	case strings.Contains(name, "grand"):
-		return bracketViewFinals
+		return _BRACKET_VIEW_FINALS
 	case strings.Contains(name, "loser"):
-		return bracketViewLosers
+		return _BRACKET_VIEW_LOSERS
 	case strings.Contains(name, "winner"):
-		return bracketViewWinners
+		return _BRACKET_VIEW_WINNERS
 	case strings.Contains(name, "final"):
-		return bracketViewFinals
+		return _BRACKET_VIEW_FINALS
 	}
 	return "bracket"
 }
 
 // bracketMatchRound resolves the visual round/column label for a template match.
 func bracketMatchRound(match TemplateMatch, group string) string {
-	if group == bracketViewFinals && match.Reset && strings.TrimSpace(match.Name) != "" {
+	if group == _BRACKET_VIEW_FINALS && match.Reset && strings.TrimSpace(match.Name) != "" {
 		// Grand finals and reset are separate visual columns even when the template round is shared.
 		return strings.TrimSpace(match.Name)
 	}

@@ -282,7 +282,7 @@ func bestTournamentSizeForPlayerCount(playerCount int) int {
 func maxConfiguredTournamentSize() int {
 	allowed := configuredTournamentSizes()
 	if len(allowed) == 0 {
-		return defaultTournamentSize
+		return _DEFAULT_TOURNAMENT_SIZE
 	}
 	maxSize := allowed[0]
 	for _, size := range allowed {
