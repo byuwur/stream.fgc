@@ -232,7 +232,7 @@ test("bracket markup keeps match cards and player details inside their rounds", 
         "players stay inside match cards"
       );
     if (tag[2] === "strong" && stack.at(-1)?.classes.includes("fgc-bracket-player-copy")) players++;
-    if (!/^(?:br|hr|img|input)$/.test(tag[2])) stack.push({ name: tag[2], classes });
+    if (!["br", "hr", "img", "input"].includes(tag[2])) stack.push({ name: tag[2], classes });
   }
   assert.equal(players, 2, "both player names stay inside their detail containers");
   assert.equal(stack.length, 0, "the assembled bracket is balanced");

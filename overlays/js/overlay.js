@@ -149,9 +149,10 @@
    */
   function templateFileName(format, size) {
     // Drop the format suffix only at the end so stored tournament names map to the bundled bracket templates.
-    let key = lower(format)
-      .replace(/_elimination$/, "")
-      .replace(/_system$/, "");
+    let key = lower(format);
+    for (const suffix of ["_elimination", "_system"]) {
+      if (key.endsWith(suffix)) key = key.slice(0, -suffix.length);
+    }
     if (key === "round_robin") key = "robin";
     key = key.replace(/[^a-z0-9]/g, "");
     return `${key || "double"}${integer(size, 8)}.json`;
@@ -165,9 +166,10 @@
    */
   function matchOrder(id, match) {
     if (Number.isFinite(Number(match?.order))) return Number(match.order);
-    const numeric = integer(text(id).replace(/^M/i, ""), 0);
+    const label = text(id).toUpperCase();
+    const numeric = integer(label.startsWith("M") ? label.slice(1) : label, 0);
     if (numeric) return numeric;
-    return Array.from(text(id).toUpperCase()).reduce(function (order, character) {
+    return Array.from(label).reduce(function (order, character) {
       return character >= "A" && character <= "Z" ? order * 26 + character.charCodeAt(0) - 64 : order;
     }, 0);
   }
@@ -797,8 +799,9 @@
     if (view === "winners" || view === "losers" || view === "finals") return match.group === view;
     if (view !== "top8" || integer(context.template?.size, 0) <= 8) return true;
     if (match.group === "finals") return true;
-    if (match.group === "winners") return /quarter|semi|final/i.test(match.round);
-    if (match.group === "losers") return /final/i.test(match.round) || roundNumber(match.round) >= top8LosersStart(context.matches);
+    const round = lower(match.round);
+    if (match.group === "winners") return ["quarter", "semi", "final"].some((part) => round.includes(part));
+    if (match.group === "losers") return round.includes("final") || roundNumber(match.round) >= top8LosersStart(context.matches);
     return true;
   }
 
@@ -848,11 +851,13 @@
         ${flag}
         <span class="fgc-bracket-player-copy">
           <strong>${escapeHTML(participant.name)}</strong>
-          ${participant.team
-            ? /* HTML */ `
-                <small>${escapeHTML(participant.team)}</small>
-              `
-            : ""}
+          ${
+            participant.team
+              ? /* HTML */ `
+                  <small>${escapeHTML(participant.team)}</small>
+                `
+              : ""
+          }
         </span>
         ${reason}
         <strong class="fgc-bracket-score">${integer(score, 0)}</strong>
@@ -969,14 +974,14 @@
     applyTheme(context);
     applyBindings(context);
     // ===== RENDERER SELECTION =====
-    const renderers = {
+    const RENDERERS = {
       bracket: renderBracket,
       champion: renderChampion,
       scoreboard: renderScoreboard,
       versus: renderVersus,
       winner: renderWinner
     };
-    const renderPage = renderers[context.page];
+    const renderPage = RENDERERS[context.page];
     if (renderPage) renderPage(context);
     if (typeof global.StreamFGCOverlayPage?.render === "function") global.StreamFGCOverlayPage.render(context, api);
     $(".fgc-stage").addClass("fgc-overlay-ready");
@@ -1005,8 +1010,8 @@
    */
   function browserHTTPHint() {
     const path = global.location.pathname.replaceAll("\\", "/");
-    const marker = "/stream.fgc/";
-    const index = path.toLowerCase().indexOf(marker);
+    const MARKER = "/stream.fgc/";
+    const index = path.toLowerCase().indexOf(MARKER);
     return index >= 0 ? `http://localhost${path.slice(index)}` : "http://localhost/stream.fgc/overlays/scoreboard.html";
   }
 
